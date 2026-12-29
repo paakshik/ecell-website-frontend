@@ -1,13 +1,17 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-const protectedRoutes = ["/dashboard", "/admin/:path*"];
+const protectedRoutes = ["/dashboard", "/admin"];
 const authRoutes = [
   "/login",
   "/signup",
   "/forgot-password",
   "/google-callback",
 ];
+
+function matchesRoute(pathname: string, route: string) {
+  return pathname === route || pathname.startsWith(`${route}/`);
+}
 
 export function middleware(request: NextRequest) {
   const token =
@@ -17,9 +21,9 @@ export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   const isProtected = protectedRoutes.some((route) =>
-    pathname.startsWith(route),
+    matchesRoute(pathname, route),
   );
-  const isAuthRoute = authRoutes.some((route) => pathname.startsWith(route));
+  const isAuthRoute = authRoutes.some((route) => matchesRoute(pathname, route));
 
   // Not logged in → redirect away from protected pages
   if (!token && isProtected) {
@@ -37,10 +41,12 @@ export function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     "/dashboard/:path*",
+    "/dashboard",
     "/login",
     "/signup",
     "/forgot-password",
     "/google-callback",
     "/admin/:path*",
+    "/admin",
   ],
 };

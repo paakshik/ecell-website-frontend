@@ -4,18 +4,20 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import {
   Download,
+  Loader2,
   Pencil,
   Plus,
   Search,
   Trash2,
   UserCheck,
   UserX,
-  UsersRound,
   X,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import adminApi from "@/lib/adminApi";
+import { downloadBlob } from "@/lib/download";
 import { DEPARTMENTS, DEPARTMENT_LABELS } from "@/lib/departments";
+import ConfirmDialog from "@/components/admin/ConfirmDialog";
 
 type ApiErrorShape = {
   response?: { data?: { message?: string; error?: string } };
@@ -84,11 +86,18 @@ const DEPT_OPTIONS = [
 ];
 
 const inputClass =
-  "w-full rounded-xl border border-white/10 bg-[#0f172a] px-3 py-2 text-sm text-white outline-none placeholder:text-gray-500 focus:border-blue-500";
+  "w-full rounded-xl border border-white/[0.09] bg-[#070d1b] px-3.5 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-blue-500/60 focus:ring-2 focus:ring-blue-500/15 transition-all";
+
+function getInitials(name?: string | null) {
+  if (!name) return "TM";
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "TM";
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+  return `${parts[0]![0] ?? ""}${parts[parts.length - 1]![0] ?? ""}`.toUpperCase();
+}
 
 export default function AdminTeamPage() {
   const { user } = useAuth();
-  const isLead = user?.role === "TEAM_LEADER";
   const isAdmin = user?.role === "ADMIN" || user?.role === "SUPERADMIN";
 
   const [teams, setTeams] = useState<ApiTeam[]>([]);
@@ -110,6 +119,7 @@ export default function AdminTeamPage() {
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [removeTarget, setRemoveTarget] = useState<TeamMember | null>(null);
 
   // Debounce the search box.
   useEffect(() => {
@@ -160,14 +170,26 @@ export default function AdminTeamPage() {
     void loadMembers();
   }, [loadMembers]);
 
-  const selectedTeamName = useMemo(() => {
-    if (isLead) return teamName;
-    return teams.find((t) => t.id === teamId)?.name ?? teamName;
-  }, [isLead, teamName, teams, teamId]);
+  const selectedTeamName = useMemo(
+    () => teams.find((t) => t.id === teamId)?.name ?? teamName,
+    [teams, teamId, teamName],
+  );
 
   const selectedTeamSlug = useMemo(
     () => teams.find((t) => t.id === teamId)?.slug ?? "team",
     [teams, teamId],
+  );
+
+  const activeCount = useMemo(
+    () => members.filter((m) => m.isActive).length,
+    [members],
+  );
+
+  const leadsCount = useMemo(
+    () =>
+      members.filter((m) => m.position === "Lead" || m.position === "Co-lead")
+        .length,
+    [members],
   );
 
   const openAdd = () => {
@@ -262,16 +284,14 @@ export default function AdminTeamPage() {
     }
   };
 
-  const handleRemove = async (member: TeamMember) => {
-    if (busyId) return;
-    const ok = window.confirm(
-      `Remove ${member.name} from the team? The row is kept as inactive.`,
-    );
-    if (!ok) return;
+  const confirmRemove = async () => {
+    const member = removeTarget;
+    if (!member || busyId) return;
     setBusyId(member.id);
     try {
       await adminApi.delete(`/api/admin/team/${member.id}`);
       toast.success("Member removed");
+      setRemoveTarget(null);
       await loadMembers();
     } catch (err) {
       toast.error(errorText(err, "Failed to remove member"));
@@ -291,12 +311,7 @@ export default function AdminTeamPage() {
         },
         responseType: "blob",
       });
-      const url = URL.createObjectURL(res.data);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `${selectedTeamSlug}-members.csv`;
-      link.click();
-      URL.revokeObjectURL(url);
+      downloadBlob(res.data, `${selectedTeamSlug}-members.csv`);
       toast.success("CSV downloaded");
     } catch (err) {
       toast.error(errorText(err, "Failed to export CSV"));
@@ -306,36 +321,34 @@ export default function AdminTeamPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-gradient-to-br from-[#0b1220] to-[#060b16] text-white">
-      <main className="admin-main min-w-0 flex-1 px-4 pt-20 pb-8 sm:px-6 lg:pt-8 xl:px-8 2xl:px-10 2xl:pt-10">
+    <div className="admin-canvas flex min-h-screen text-white">
+      <main className="admin-main min-w-0 flex-1 px-4 pt-6 pb-12 sm:px-6 lg:pt-8 xl:px-8 2xl:px-10 2xl:pt-10">
         <div className="mx-auto w-full max-w-7xl space-y-6">
           {/* Header */}
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className="flex items-center gap-2 text-2xl font-bold text-white sm:text-3xl">
-                <UsersRound className="h-7 w-7 text-blue-400" />
-                Team
+              <p className="text-[11px] font-semibold tracking-[0.14em] text-blue-400/90 uppercase">
+                ADMIN / TEAM
+              </p>
+              <h1 className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                Team Management
               </h1>
-              <p className="mt-1 text-sm text-gray-400">
-                {isLead
-                  ? selectedTeamName
-                    ? `You lead ${selectedTeamName}`
-                    : "Your team members"
-                  : "Pick a team and manage its members."}
+              <p className="mt-1 text-sm text-slate-400">
+                Pick a team and manage its members.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2.5">
               {isAdmin && (
                 <>
                   <select
                     aria-label="Select team"
                     value={teamId}
                     onChange={(e) => setTeamId(e.target.value)}
-                    className="rounded-xl border border-white/10 bg-[#0f172a] px-3 py-2 text-sm text-white outline-none focus:border-blue-500"
+                    className="rounded-xl border border-white/[0.08] bg-[#0b1222] px-3.5 py-2 text-sm text-white outline-none focus:border-blue-500/50"
                   >
                     {teams.length === 0 && (
-                      <option value="" className="bg-[#0f172a]">
+                      <option value="" className="bg-[#0b1222]">
                         Loading teams...
                       </option>
                     )}
@@ -343,7 +356,7 @@ export default function AdminTeamPage() {
                       <option
                         key={team.id}
                         value={team.id}
-                        className="bg-[#0f172a]"
+                        className="bg-[#0b1222]"
                       >
                         {team.name}
                       </option>
@@ -353,7 +366,7 @@ export default function AdminTeamPage() {
                     type="button"
                     disabled={exporting || !teamId}
                     onClick={() => void handleExport()}
-                    className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#0b1222] px-3.5 py-2 text-sm font-medium text-slate-200 transition-colors hover:border-white/15 hover:bg-white/[0.06] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <Download className="h-4 w-4" />
                     {exporting ? "Exporting..." : "Export CSV"}
@@ -364,7 +377,7 @@ export default function AdminTeamPage() {
                 type="button"
                 disabled={isAdmin && !teamId}
                 onClick={openAdd}
-                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_0_18px_rgba(37,99,235,0.3)] transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Plus className="h-4 w-4" />
                 Add member
@@ -372,177 +385,239 @@ export default function AdminTeamPage() {
             </div>
           </div>
 
-          {/* Toolbar */}
-          <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="relative w-full sm:max-w-sm">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-500" />
-              <input
-                aria-label="Search members"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search by name or email..."
-                className="w-full rounded-xl border border-white/10 bg-[#0f172a] py-2 pr-3 pl-9 text-sm text-white outline-none placeholder:text-gray-500 focus:border-blue-500"
-              />
-            </div>
-
-            <div className="flex items-center gap-3">
-              <select
-                aria-label="Filter by status"
-                value={activeFilter}
-                onChange={(e) =>
-                  setActiveFilter(e.target.value as "true" | "false" | "all")
-                }
-                className="rounded-xl border border-white/10 bg-[#0f172a] px-3 py-2 text-sm text-white outline-none focus:border-blue-500"
-              >
-                <option value="true" className="bg-[#0f172a]">
-                  Active
-                </option>
-                <option value="false" className="bg-[#0f172a]">
-                  Inactive
-                </option>
-                <option value="all" className="bg-[#0f172a]">
-                  All
-                </option>
-              </select>
-              <span className="text-xs whitespace-nowrap text-gray-400">
-                {members.length} member{members.length === 1 ? "" : "s"}
+          {/* Summary Pills */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {selectedTeamName && (
+              <span className="inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-3.5 py-1 text-xs font-semibold text-blue-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-blue-400" />
+                {selectedTeamName}
               </span>
-            </div>
+            )}
+            <span className="rounded-full border border-white/[0.08] bg-[#0b1222] px-3.5 py-1 text-xs font-medium text-slate-300">
+              {members.length} shown
+            </span>
+            <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-1 text-xs font-medium text-emerald-300">
+              {activeCount} active
+            </span>
+            <span className="rounded-full border border-white/[0.08] bg-[#0b1222] px-3.5 py-1 text-xs font-medium text-slate-300">
+              {leadsCount} leads / co-leads
+            </span>
           </div>
 
-          {/* Table */}
-          <div className="overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.02]">
-            <table className="w-full text-left text-xs sm:text-sm">
-              <thead className="bg-white/5 text-gray-400">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Name</th>
-                  <th className="px-4 py-3 font-medium">Email</th>
-                  <th className="px-4 py-3 font-medium">Phone</th>
-                  <th className="px-4 py-3 font-medium">Scholar ID</th>
-                  <th className="px-4 py-3 font-medium">Department</th>
-                  <th className="px-4 py-3 font-medium">Year</th>
-                  <th className="px-4 py-3 font-medium">Position</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 text-right font-medium">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  <tr>
-                    <td
-                      colSpan={9}
-                      className="px-4 py-10 text-center text-gray-500"
-                    >
-                      Loading members...
-                    </td>
+          {/* Table Card with Integrated Toolbar */}
+          <div className="overflow-hidden rounded-2xl border border-white/[0.07] bg-[#0b1222]/90 shadow-[0_12px_40px_rgba(0,0,0,0.35)]">
+            <div className="flex flex-col gap-3 border-b border-white/[0.06] bg-[#080e1d] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+              <div className="relative w-full sm:max-w-sm">
+                <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                <input
+                  aria-label="Search members"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Search by name or email..."
+                  className="w-full rounded-xl border border-white/[0.08] bg-[#070d1b] py-2 pr-3 pl-10 text-sm text-white outline-none placeholder:text-slate-500 focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/15"
+                />
+              </div>
+
+              <div className="flex items-center gap-3">
+                <select
+                  aria-label="Filter by status"
+                  value={activeFilter}
+                  onChange={(e) =>
+                    setActiveFilter(e.target.value as "true" | "false" | "all")
+                  }
+                  className="rounded-xl border border-white/[0.08] bg-[#070d1b] px-3 py-2 text-xs text-white outline-none focus:border-blue-500/50"
+                >
+                  <option value="true" className="bg-[#0b1222]">
+                    Active
+                  </option>
+                  <option value="false" className="bg-[#0b1222]">
+                    Inactive
+                  </option>
+                  <option value="all" className="bg-[#0b1222]">
+                    All
+                  </option>
+                </select>
+                <span className="text-xs whitespace-nowrap text-slate-400">
+                  {members.length} member{members.length === 1 ? "" : "s"}
+                </span>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[780px] border-collapse text-left text-xs sm:text-sm">
+                <thead className="border-b border-white/[0.06] bg-[#080e1d]">
+                  <tr className="text-[11px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
+                    <th className="px-4 py-3.5">Member</th>
+                    <th className="px-4 py-3.5">Email</th>
+                    <th className="px-4 py-3.5">Phone</th>
+                    <th className="px-4 py-3.5">Scholar ID</th>
+                    <th className="px-4 py-3.5">Department</th>
+                    <th className="px-4 py-3.5">Year</th>
+                    <th className="px-4 py-3.5">Position</th>
+                    <th className="px-4 py-3.5">Status</th>
+                    <th className="px-4 py-3.5 text-right">Actions</th>
                   </tr>
-                ) : members.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={9}
-                      className="px-4 py-10 text-center text-gray-500"
-                    >
-                      No members found.
-                    </td>
-                  </tr>
-                ) : (
-                  members.map((member) => (
-                    <tr key={member.id} className="border-t border-white/5">
-                      <td className="px-4 py-3 font-semibold whitespace-nowrap text-white">
-                        {member.name}
-                      </td>
-                      <td className="max-w-[220px] truncate px-4 py-3 text-gray-300">
-                        {member.email}
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-gray-400">
-                        {member.phone ?? "—"}
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-gray-400">
-                        {member.scholarId ?? "—"}
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-gray-400">
-                        {member.department ?? "—"}
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-gray-400">
-                        {member.year ?? "—"}
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-gray-400">
-                        {member.position ?? "—"}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
-                            member.isActive
-                              ? "bg-green-500/15 text-green-300"
-                              : "bg-gray-500/15 text-gray-400"
-                          }`}
-                        >
-                          {member.isActive ? "Active" : "Inactive"}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            title="Edit"
-                            disabled={busyId === member.id}
-                            onClick={() => openEdit(member)}
-                            className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-white/70 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-40"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            title={
-                              member.isActive ? "Set inactive" : "Set active"
-                            }
-                            disabled={busyId === member.id}
-                            onClick={() => void handleToggleActive(member)}
-                            className={`rounded-lg border p-1.5 transition-colors disabled:opacity-40 ${
-                              member.isActive
-                                ? "border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20"
-                                : "border-green-500/30 bg-green-500/10 text-green-300 hover:bg-green-500/20"
-                            }`}
-                          >
-                            {member.isActive ? (
-                              <UserX className="h-3.5 w-3.5" />
-                            ) : (
-                              <UserCheck className="h-3.5 w-3.5" />
-                            )}
-                          </button>
-                          {isAdmin && (
-                            <button
-                              type="button"
-                              title="Remove"
-                              disabled={
-                                busyId === member.id || !member.isActive
-                              }
-                              onClick={() => void handleRemove(member)}
-                              className="rounded-lg border border-red-500/30 bg-red-500/10 p-1.5 text-red-300 transition-colors hover:bg-red-500/20 disabled:opacity-40"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          )}
+                </thead>
+                <tbody className="divide-y divide-white/[0.05]">
+                  {loading ? (
+                    <tr>
+                      <td
+                        colSpan={9}
+                        className="px-4 py-14 text-center text-slate-400"
+                      >
+                        <div className="flex items-center justify-center gap-2">
+                          <Loader2 className="h-5 w-5 animate-spin text-blue-400" />
+                          <span>Loading members...</span>
                         </div>
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : members.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={9}
+                        className="px-4 py-14 text-center text-slate-500"
+                      >
+                        No members found.
+                      </td>
+                    </tr>
+                  ) : (
+                    members.map((member) => (
+                      <tr
+                        key={member.id}
+                        className="transition-colors hover:bg-white/[0.025]"
+                      >
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <div className="flex items-center gap-2.5">
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-blue-500/30 bg-blue-500/15 text-[11px] font-bold text-blue-300">
+                              {getInitials(member.name)}
+                            </div>
+                            <span className="font-semibold text-white">
+                              {member.name}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="max-w-[220px] truncate px-4 py-3.5 text-slate-300">
+                          {member.email}
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap text-slate-400">
+                          {member.phone ?? "—"}
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap text-slate-400">
+                          {member.scholarId ?? "—"}
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap text-slate-400">
+                          {member.department ?? "—"}
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap text-slate-400">
+                          {member.year ?? "—"}
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          {member.position ? (
+                            <span
+                              className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                                member.position === "Lead"
+                                  ? "border-blue-500/35 bg-blue-500/15 text-blue-300"
+                                  : member.position === "Co-lead"
+                                    ? "border-indigo-500/35 bg-indigo-500/15 text-indigo-300"
+                                    : "border-white/[0.1] bg-white/[0.04] text-slate-300"
+                              }`}
+                            >
+                              {member.position}
+                            </span>
+                          ) : (
+                            <span className="text-slate-500">—</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <span
+                            className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                              member.isActive
+                                ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
+                                : "border-slate-500/30 bg-slate-500/10 text-slate-400"
+                            }`}
+                          >
+                            {member.isActive ? "Active" : "Inactive"}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              title="Edit"
+                              disabled={busyId === member.id}
+                              onClick={() => openEdit(member)}
+                              className="rounded-lg border border-white/[0.08] bg-[#070d1b] p-1.5 text-slate-300 transition-colors hover:border-white/20 hover:bg-white/[0.08] hover:text-white disabled:opacity-40"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                title={
+                                  member.isActive
+                                    ? "Set inactive"
+                                    : "Set active"
+                                }
+                                disabled={busyId === member.id}
+                                onClick={() => void handleToggleActive(member)}
+                                className={`rounded-lg border p-1.5 transition-colors disabled:opacity-40 ${
+                                  member.isActive
+                                    ? "border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20"
+                                    : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
+                                }`}
+                              >
+                                {member.isActive ? (
+                                  <UserX className="h-3.5 w-3.5" />
+                                ) : (
+                                  <UserCheck className="h-3.5 w-3.5" />
+                                )}
+                              </button>
+                            )}
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                title="Remove"
+                                disabled={
+                                  busyId === member.id || !member.isActive
+                                }
+                                onClick={() => setRemoveTarget(member)}
+                                className="rounded-lg border border-red-500/30 bg-red-500/10 p-1.5 text-red-300 transition-colors hover:bg-red-500/20 disabled:opacity-40"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
         {/* Add / Edit drawer */}
         {drawer && (
-          <div className="fixed inset-0 z-50 flex justify-end bg-black/60">
-            <div className="flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-white/10 bg-[#0f172a] p-6 shadow-2xl">
-              <div className="mb-5 flex items-start justify-between gap-3">
+          <div
+            className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+            onClick={() => {
+              if (!saving) setDrawer(null);
+            }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-white/[0.08] bg-[#0b1222] p-6 shadow-[0_24px_60px_rgba(0,0,0,0.75)]"
+            >
+              <div className="mb-6 flex items-start justify-between gap-3 border-b border-white/[0.06] pb-4">
                 <div>
-                  <h2 className="text-lg font-bold text-white">
+                  <p className="text-[10px] font-semibold tracking-[0.14em] text-blue-400 uppercase">
+                    TEAM ROSTER
+                  </p>
+                  <h2 className="mt-1 text-lg font-bold text-white">
                     {drawer.mode === "add" ? "Add member" : "Edit member"}
                   </h2>
-                  <p className="mt-1 text-xs text-gray-400">
+                  <p className="mt-0.5 text-xs text-slate-400">
                     {drawer.mode === "add"
                       ? `Adds to ${selectedTeamName || "your team"}`
                       : `Editing ${drawer.member.name}`}
@@ -552,17 +627,17 @@ export default function AdminTeamPage() {
                   type="button"
                   onClick={() => setDrawer(null)}
                   aria-label="Close"
-                  className="rounded-lg p-1.5 text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+                  className="rounded-xl border border-white/[0.08] bg-[#070d1b] p-1.5 text-slate-400 transition-colors hover:text-white"
                 >
                   <X className="h-5 w-5" />
                 </button>
               </div>
 
-              <div className="space-y-4">
+              <div className="flex-1 space-y-4">
                 <div>
                   <label
                     htmlFor="member-name"
-                    className="mb-1 block text-xs tracking-wide text-gray-400 uppercase"
+                    className="mb-1.5 block text-[11px] font-semibold tracking-wider text-slate-400 uppercase"
                   >
                     Name
                   </label>
@@ -580,7 +655,7 @@ export default function AdminTeamPage() {
                 <div>
                   <label
                     htmlFor="member-email"
-                    className="mb-1 block text-xs tracking-wide text-gray-400 uppercase"
+                    className="mb-1.5 block text-[11px] font-semibold tracking-wider text-slate-400 uppercase"
                   >
                     Email
                   </label>
@@ -600,7 +675,7 @@ export default function AdminTeamPage() {
                   <div>
                     <label
                       htmlFor="member-phone"
-                      className="mb-1 block text-xs tracking-wide text-gray-400 uppercase"
+                      className="mb-1.5 block text-[11px] font-semibold tracking-wider text-slate-400 uppercase"
                     >
                       Phone
                     </label>
@@ -617,7 +692,7 @@ export default function AdminTeamPage() {
                   <div>
                     <label
                       htmlFor="member-scholar"
-                      className="mb-1 block text-xs tracking-wide text-gray-400 uppercase"
+                      className="mb-1.5 block text-[11px] font-semibold tracking-wider text-slate-400 uppercase"
                     >
                       Scholar ID
                     </label>
@@ -640,7 +715,7 @@ export default function AdminTeamPage() {
                   <div>
                     <label
                       htmlFor="member-department"
-                      className="mb-1 block text-xs tracking-wide text-gray-400 uppercase"
+                      className="mb-1.5 block text-[11px] font-semibold tracking-wider text-slate-400 uppercase"
                     >
                       Department
                     </label>
@@ -655,14 +730,14 @@ export default function AdminTeamPage() {
                         }))
                       }
                     >
-                      <option value="" className="bg-[#0f172a]">
+                      <option value="" className="bg-[#0b1222]">
                         Not set
                       </option>
                       {DEPT_OPTIONS.map((dept) => (
                         <option
                           key={dept.value}
                           value={dept.value}
-                          className="bg-[#0f172a]"
+                          className="bg-[#0b1222]"
                         >
                           {dept.label}
                         </option>
@@ -672,7 +747,7 @@ export default function AdminTeamPage() {
                   <div>
                     <label
                       htmlFor="member-year"
-                      className="mb-1 block text-xs tracking-wide text-gray-400 uppercase"
+                      className="mb-1.5 block text-[11px] font-semibold tracking-wider text-slate-400 uppercase"
                     >
                       Year
                     </label>
@@ -691,7 +766,7 @@ export default function AdminTeamPage() {
                 <div>
                   <label
                     htmlFor="member-position"
-                    className="mb-1 block text-xs tracking-wide text-gray-400 uppercase"
+                    className="mb-1.5 block text-[11px] font-semibold tracking-wider text-slate-400 uppercase"
                   >
                     Position
                   </label>
@@ -703,11 +778,11 @@ export default function AdminTeamPage() {
                       setForm((prev) => ({ ...prev, position: e.target.value }))
                     }
                   >
-                    <option value="" className="bg-[#0f172a]">
+                    <option value="" className="bg-[#0b1222]">
                       Not set
                     </option>
                     {POSITIONS.map((pos) => (
-                      <option key={pos} value={pos} className="bg-[#0f172a]">
+                      <option key={pos} value={pos} className="bg-[#0b1222]">
                         {pos}
                       </option>
                     ))}
@@ -715,18 +790,18 @@ export default function AdminTeamPage() {
                 </div>
 
                 {drawer.mode === "add" && (
-                  <p className="text-[11px] text-gray-500">
+                  <p className="rounded-xl border border-blue-500/20 bg-blue-500/5 px-3 py-2 text-xs text-slate-400">
                     A welcome email is sent after the member is added.
                   </p>
                 )}
               </div>
 
-              <div className="mt-6 flex items-center justify-end gap-2">
+              <div className="mt-6 flex items-center justify-end gap-2.5 border-t border-white/[0.06] pt-4">
                 <button
                   type="button"
                   disabled={saving}
                   onClick={() => setDrawer(null)}
-                  className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/70 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
+                  className="rounded-xl border border-white/[0.09] bg-[#070d1b] px-4 py-2 text-sm font-medium text-slate-300 transition-colors hover:border-white/20 hover:text-white disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -734,7 +809,7 @@ export default function AdminTeamPage() {
                   type="button"
                   disabled={saving}
                   onClick={() => void handleSubmit()}
-                  className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_0_18px_rgba(37,99,235,0.3)] transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {saving
                     ? "Saving..."
@@ -746,6 +821,23 @@ export default function AdminTeamPage() {
             </div>
           </div>
         )}
+
+        <ConfirmDialog
+          open={removeTarget !== null}
+          title="Remove member?"
+          message={
+            removeTarget
+              ? `Remove ${removeTarget.name} from the team? The row is kept as inactive.`
+              : ""
+          }
+          confirmLabel="Remove"
+          variant="danger"
+          loading={busyId === removeTarget?.id}
+          onConfirm={() => void confirmRemove()}
+          onCancel={() => {
+            if (!busyId) setRemoveTarget(null);
+          }}
+        />
       </main>
     </div>
   );

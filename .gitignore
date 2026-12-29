@@ -38,6 +38,10 @@ yarn-error.log*
 .env*
 !.env.example
 
+# backup files
+*.bak
+*.orig
+
 # keys and certificates
 *.key
 *.p12

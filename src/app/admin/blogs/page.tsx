@@ -4,23 +4,26 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import {
-  FileText,
   CheckCircle,
   XCircle,
   Trash2,
   Eye,
+  EyeOff,
   Clock,
-  User,
-  ChevronDown,
   Pencil,
   Plus,
   X,
   Upload,
   ExternalLink,
+  Search,
+  Download,
+  Loader2,
+  AlertCircle,
+  FileText,
 } from "lucide-react";
 import adminApi from "@/lib/adminApi";
 import { blogHref } from "@/lib/utils";
-import DataTable, { type DataTableColumn } from "@/components/admin/DataTable";
+import { csvCell, downloadCsvText } from "@/lib/download";
 import ConfirmDialog from "@/components/admin/ConfirmDialog";
 
 /* ================= TYPES ================= */
@@ -72,9 +75,18 @@ function statusOf(blog: ApiBlog): BlogStatus {
 
 function statusLabel(blog: ApiBlog) {
   const status = statusOf(blog);
-  if (status === "published") return "Accepted";
-  if (status === "draft") return "Draft";
-  return "Pending";
+  if (status === "published") return "ACCEPTED";
+  if (status === "draft") return "DRAFT";
+  return "PENDING";
+}
+
+function formatDate(dateStr: string | null): string {
+  if (!dateStr || Number.isNaN(Date.parse(dateStr))) return "—";
+  return new Date(dateStr).toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 function fromApi(blog: ApiBlog): BlogForm {
@@ -96,12 +108,16 @@ const CLOUDINARY_CLOUD_NAME =
 const CLOUDINARY_UPLOAD_PRESET =
   process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET ?? "webinarupload";
 
+const modalInputClass =
+  "w-full rounded-xl border border-white/[0.08] bg-[#070d1b] px-3.5 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 transition-colors focus:border-blue-500/60";
+
 /* ================= PAGE ================= */
 export default function AdminBlogsPage() {
   const [blogs, setBlogs] = useState<ApiBlog[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterType>("all");
+  const [search, setSearch] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ApiBlog | null>(null);
@@ -221,14 +237,32 @@ export default function AdminBlogsPage() {
     }
   };
 
-  const filteredBlogs = useMemo(() => {
-    if (filter === "pending") return blogs.filter((b) => !b.isAccepted);
-    if (filter === "accepted") return blogs.filter((b) => b.isAccepted);
-    return blogs;
-  }, [blogs, filter]);
+  const pendingCount = useMemo(
+    () => blogs.filter((b) => !b.isAccepted).length,
+    [blogs],
+  );
+  const acceptedCount = useMemo(
+    () => blogs.filter((b) => b.isAccepted).length,
+    [blogs],
+  );
 
-  const pendingCount = blogs.filter((b) => !b.isAccepted).length;
-  const acceptedCount = blogs.filter((b) => b.isAccepted).length;
+  const filteredBlogs = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return blogs.filter((b) => {
+      if (filter === "pending" && b.isAccepted) return false;
+      if (filter === "accepted" && !b.isAccepted) return false;
+      if (!q) return true;
+      const haystack = [
+        b.title ?? "",
+        b.writerName ?? "",
+        b.writerEmail ?? "",
+        b.tag ?? "",
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [blogs, filter, search]);
 
   const getPreview = (blog: ApiBlog) => {
     const text = blog.intro ?? blog.content ?? "";
@@ -236,174 +270,28 @@ export default function AdminBlogsPage() {
     return clean.length > 200 ? clean.substring(0, 200) + "..." : clean;
   };
 
-  const columns = useMemo<DataTableColumn<ApiBlog>[]>(
-    () => [
-      {
-        id: "status",
-        header: "Status",
-        value: (b) => statusLabel(b),
-        render: (b) => {
-          const status = statusOf(b);
-          return (
-            <span
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-bold whitespace-nowrap uppercase ${
-                status === "published"
-                  ? "border-green-500/30 bg-green-500/20 text-green-400"
-                  : status === "draft"
-                    ? "border-white/20 bg-white/10 text-white/60"
-                    : "border-yellow-500/30 bg-yellow-500/20 text-yellow-400"
-              }`}
-            >
-              {status === "published" ? (
-                <CheckCircle size={12} />
-              ) : (
-                <Clock size={12} />
-              )}
-              {statusLabel(b)}
-            </span>
-          );
-        },
-      },
-      {
-        id: "title",
-        header: "Title",
-        value: (b) => b.title ?? "",
-        render: (b) => (
-          <p className="max-w-xs truncate text-sm font-bold text-white">
-            {b.title ?? "Untitled"}
-          </p>
-        ),
-      },
-      {
-        id: "author",
-        header: "Author",
-        value: (b) => b.writerName ?? b.writerEmail ?? "Anonymous",
-        render: (b) => (
-          <span className="flex items-center gap-1 text-xs whitespace-nowrap text-gray-400">
-            <User size={12} />
-            {b.writerName ?? b.writerEmail ?? "Anonymous"}
-          </span>
-        ),
-      },
-      {
-        id: "tag",
-        header: "Tag",
-        value: (b) => b.tag ?? "",
-        render: (b) =>
-          b.tag ? (
-            <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-gray-300">
-              {b.tag}
-            </span>
-          ) : (
-            "—"
-          ),
-      },
-      {
-        id: "date",
-        header: "Date",
-        value: (b) => b.timeStamp ?? "",
-        render: (b) =>
-          b.timeStamp && !Number.isNaN(Date.parse(b.timeStamp)) ? (
-            <span className="text-xs whitespace-nowrap text-gray-400">
-              {new Date(b.timeStamp).toLocaleDateString()}
-            </span>
-          ) : (
-            "—"
-          ),
-      },
-      {
-        id: "actions",
-        header: "Actions",
-        headerClassName: "text-right",
-        className: "text-right",
-        render: (b) => {
-          return (
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <button
-                onClick={() =>
-                  setExpandedId((prev) => (prev === b.id ? null : b.id))
-                }
-                title="Toggle preview"
-                className="flex items-center gap-1 rounded-lg bg-white/10 px-3 py-1.5 text-xs text-white/70 transition-all hover:bg-white/20 hover:text-white"
-              >
-                <Eye size={14} />
-                <ChevronDown size={14} />
-              </button>
-
-              <Link
-                href={blogHref(b)}
-                className="flex items-center gap-1.5 rounded-lg bg-blue-600/20 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-blue-400 transition-all hover:bg-blue-600/30"
-              >
-                <ExternalLink size={14} />
-                {b.isAccepted ? "View" : "Preview"}
-              </Link>
-
-              <button
-                onClick={() => openEdit(b)}
-                className="flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-white transition-all hover:bg-white/20"
-              >
-                <Pencil size={14} />
-                Edit
-              </button>
-
-              {!b.isAccepted && (
-                <button
-                  onClick={() =>
-                    setConfirm({
-                      id: b.id,
-                      type: "approve",
-                      title: b.title ?? "Untitled",
-                      author: b.writerName ?? b.writerEmail ?? undefined,
-                    })
-                  }
-                  className="flex items-center gap-1.5 rounded-lg bg-green-600/20 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-green-400 transition-all hover:bg-green-600/30"
-                >
-                  <CheckCircle size={14} />
-                  Approve
-                </button>
-              )}
-
-              {!b.isAccepted && (
-                <button
-                  onClick={() =>
-                    setConfirm({
-                      id: b.id,
-                      type: "reject",
-                      title: b.title ?? "Untitled",
-                      author: b.writerName ?? b.writerEmail ?? undefined,
-                    })
-                  }
-                  className="flex items-center gap-1.5 rounded-lg bg-red-600/20 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-red-400 transition-all hover:bg-red-600/30"
-                >
-                  <XCircle size={14} />
-                  Reject
-                </button>
-              )}
-
-              {b.isAccepted && (
-                <button
-                  onClick={() =>
-                    setConfirm({
-                      id: b.id,
-                      type: "delete",
-                      title: b.title ?? "Untitled",
-                      author: b.writerName ?? b.writerEmail ?? undefined,
-                    })
-                  }
-                  title="Delete blog"
-                  className="flex items-center gap-1.5 rounded-lg bg-red-600/20 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-red-400 transition-all hover:bg-red-600/30"
-                >
-                  <Trash2 size={14} />
-                  Delete
-                </button>
-              )}
-            </div>
-          );
-        },
-      },
-    ],
-    [],
-  );
+  const handleExportCsv = () => {
+    if (filteredBlogs.length === 0) return;
+    const header = [
+      "Status",
+      "Title",
+      "Author",
+      "Author Email",
+      "Tag",
+      "Date",
+      "Excerpt",
+    ];
+    const lines = filteredBlogs.map((b) => [
+      statusLabel(b),
+      b.title ?? "Untitled",
+      b.writerName ?? "Anonymous",
+      b.writerEmail ?? "",
+      b.tag ?? "",
+      formatDate(b.timeStamp),
+      getPreview(b),
+    ]);
+    downloadCsvText("blogs.csv", header, lines, csvCell);
+  };
 
   const dialogTitle =
     confirm?.type === "approve"
@@ -413,78 +301,318 @@ export default function AdminBlogsPage() {
         : "Delete Blog";
 
   return (
-    <div className="flex min-h-screen bg-linear-to-br from-[#0b1220] to-[#060b16] text-white">
-      <main className="admin-main min-w-0 flex-1 p-3 pt-20 sm:p-4 sm:pt-24 md:p-6 lg:p-8 lg:pt-0 2xl:p-12">
-        <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-center sm:justify-between sm:gap-6 2xl:mb-12">
-          <div>
-            <h1 className="4xl:text-5xl flex items-center gap-3 text-xl font-semibold sm:text-2xl lg:text-3xl 2xl:text-4xl">
-              <FileText className="text-blue-400" />
-              Blogs
-            </h1>
-            <p className="4xl:text-lg mt-1 text-xs text-white/50 sm:text-sm 2xl:text-base">
-              {blogs.length} total · {pendingCount} pending · {acceptedCount}{" "}
-              accepted
-            </p>
+    <div className="flex min-h-screen bg-[#050914] bg-[radial-gradient(ellipse_70%_45%_at_50%_100%,rgba(30,64,175,0.12),transparent)] text-white">
+      <main className="admin-main min-w-0 flex-1 px-4 pt-20 pb-12 sm:px-6 lg:px-8 lg:pt-8 xl:px-10">
+        <div className="mx-auto w-full max-w-7xl space-y-6">
+          {/* Header */}
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <p className="text-[11px] font-semibold tracking-[0.14em] text-blue-400/90 uppercase">
+                ADMIN / BLOGS
+              </p>
+              <h1 className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                Blog Management
+              </h1>
+              <p className="mt-1 text-sm text-slate-400">
+                {blogs.length} total · {pendingCount} pending review ·{" "}
+                {acceptedCount} accepted &amp; published
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="relative w-full sm:w-64">
+                <Search
+                  size={15}
+                  className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-500"
+                />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search title, author, or tag..."
+                  className="w-full rounded-xl border border-white/[0.08] bg-[#070d1b] py-2 pr-3.5 pl-9 text-sm text-white transition-colors outline-none placeholder:text-slate-500 focus:border-blue-500/60"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                disabled={filteredBlogs.length === 0}
+                className="inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#0b1222] px-3.5 py-2 text-xs font-medium text-slate-300 transition-colors hover:border-white/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Download size={14} />
+                Export CSV
+              </button>
+
+              <button
+                type="button"
+                onClick={openAdd}
+                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-blue-600/20 transition-colors hover:bg-blue-500"
+              >
+                <Plus size={15} />
+                Add Blog
+              </button>
+            </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          {/* Filter Pills */}
+          <div className="flex flex-wrap items-center gap-2">
             <button
-              onClick={openAdd}
-              className="4xl:px-8 4xl:py-4 4xl:text-lg flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs whitespace-nowrap hover:bg-blue-500 sm:px-4 sm:text-sm 2xl:px-6 2xl:py-3 2xl:text-base"
+              type="button"
+              onClick={() => setFilter("all")}
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold tracking-wide uppercase transition-all ${
+                filter === "all"
+                  ? "bg-blue-600 text-white shadow-lg shadow-blue-600/25"
+                  : "border border-white/[0.08] bg-[#0b1222]/95 text-slate-300 hover:border-white/20 hover:text-white"
+              }`}
             >
-              <Plus size={16} className="2xl:h-5 2xl:w-5" /> Add Blog
+              ALL ({blogs.length})
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFilter("pending")}
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold tracking-wide uppercase transition-all ${
+                filter === "pending"
+                  ? "bg-blue-600 text-white shadow-lg shadow-blue-600/25"
+                  : "border border-white/[0.08] bg-[#0b1222]/95 text-slate-300 hover:border-white/20 hover:text-white"
+              }`}
+            >
+              <span>PENDING</span>
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                  filter === "pending"
+                    ? "bg-white/20 text-white"
+                    : "bg-amber-500/20 text-amber-300"
+                }`}
+              >
+                {pendingCount}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFilter("accepted")}
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold tracking-wide uppercase transition-all ${
+                filter === "accepted"
+                  ? "bg-blue-600 text-white shadow-lg shadow-blue-600/25"
+                  : "border border-white/[0.08] bg-[#0b1222]/95 text-slate-300 hover:border-white/20 hover:text-white"
+              }`}
+            >
+              ACCEPTED ({acceptedCount})
             </button>
           </div>
-        </div>
 
-        <DataTable
-          columns={columns}
-          rows={filteredBlogs}
-          getRowId={(b) => b.id}
-          loading={loading}
-          error={error}
-          searchPlaceholder="Search blogs..."
-          emptyMessage="No blogs found."
-          exportFileName="blogs.csv"
-          expandedRowId={expandedId}
-          renderExpandedRow={(blog) => (
-            <div>
-              <p className="mb-2 text-[10px] font-bold tracking-widest text-gray-500 uppercase">
-                Preview
+          {/* Content */}
+          {loading ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-white/[0.07] bg-[#0b1222]/95 py-20 text-slate-400">
+              <Loader2 className="h-7 w-7 animate-spin text-blue-400" />
+              <p className="mt-3 text-sm">Loading blogs...</p>
+            </div>
+          ) : error ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-red-500/20 bg-red-500/5 px-6 py-16 text-center">
+              <AlertCircle className="h-8 w-8 text-red-400" />
+              <p className="mt-3 text-sm text-red-300">{error}</p>
+              <button
+                type="button"
+                onClick={() => void fetchBlogs()}
+                className="mt-4 rounded-xl border border-red-500/30 bg-red-500/15 px-4 py-2 text-xs font-semibold text-red-200 transition-colors hover:bg-red-500/25"
+              >
+                Try Again
+              </button>
+            </div>
+          ) : filteredBlogs.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-white/[0.07] bg-[#0b1222]/95 px-6 py-16 text-center">
+              <FileText className="h-9 w-9 text-slate-600" />
+              <p className="mt-3 text-sm font-medium text-slate-300">
+                No blogs found
               </p>
-              <p className="text-sm leading-relaxed text-gray-400">
-                {getPreview(blog) || "No content available"}
+              <p className="mt-1 text-xs text-slate-500">
+                Try adjusting your search or status filter.
               </p>
-              {blog.writerEmail && (
-                <p className="mt-3 text-xs text-gray-600">
-                  Author email: {blog.writerEmail}
-                </p>
-              )}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {filteredBlogs.map((b) => {
+                const status = statusOf(b);
+                const isExpanded = expandedId === b.id;
+                const author = b.writerName ?? b.writerEmail ?? "Anonymous";
+
+                return (
+                  <div
+                    key={b.id}
+                    className={`rounded-2xl border bg-[#0b1222]/95 p-4 transition-colors sm:p-5 ${
+                      isExpanded
+                        ? "border-blue-500/35"
+                        : "border-white/[0.07] hover:border-white/[0.14]"
+                    }`}
+                  >
+                    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                      {/* Left: status + title + metadata */}
+                      <div className="flex min-w-0 flex-1 items-start gap-3.5">
+                        <span
+                          className={`mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-bold tracking-wider uppercase ${
+                            status === "published"
+                              ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
+                              : status === "draft"
+                                ? "border-slate-500/30 bg-slate-500/15 text-slate-300"
+                                : "border-amber-500/30 bg-amber-500/15 text-amber-300"
+                          }`}
+                        >
+                          {status === "published" ? (
+                            <CheckCircle size={11} />
+                          ) : (
+                            <Clock size={11} />
+                          )}
+                          {statusLabel(b)}
+                        </span>
+
+                        <div className="min-w-0 flex-1">
+                          <h2 className="truncate text-sm font-semibold text-white sm:text-base">
+                            {b.title ?? "Untitled"}
+                          </h2>
+                          <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-400">
+                            <span>{author}</span>
+                            {b.tag && (
+                              <>
+                                <span className="text-slate-600">·</span>
+                                <span className="rounded-md border border-white/[0.08] bg-[#070d1b] px-2 py-0.5 text-[11px] text-slate-300">
+                                  {b.tag}
+                                </span>
+                              </>
+                            )}
+                            <span className="text-slate-600">·</span>
+                            <span>{formatDate(b.timeStamp)}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Right: action buttons */}
+                      <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedId((prev) =>
+                              prev === b.id ? null : b.id,
+                            )
+                          }
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#070d1b] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-white/20 hover:text-white"
+                        >
+                          {isExpanded ? (
+                            <>
+                              <EyeOff size={13} />
+                              Hide Preview
+                            </>
+                          ) : (
+                            <>
+                              <Eye size={13} />
+                              Preview
+                            </>
+                          )}
+                        </button>
+
+                        <Link
+                          href={blogHref(b)}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-blue-500/30 bg-blue-600/15 px-3 py-1.5 text-xs font-medium text-blue-300 transition-colors hover:bg-blue-600/25"
+                        >
+                          <ExternalLink size={13} />
+                          {b.isAccepted ? "View Live" : "Full Draft"}
+                        </Link>
+
+                        <button
+                          type="button"
+                          onClick={() => openEdit(b)}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#070d1b] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-white/20 hover:text-white"
+                        >
+                          <Pencil size={13} />
+                          Edit
+                        </button>
+
+                        {!b.isAccepted && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setConfirm({
+                                id: b.id,
+                                type: "approve",
+                                title: b.title ?? "Untitled",
+                                author:
+                                  b.writerName ?? b.writerEmail ?? undefined,
+                              })
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-300 transition-colors hover:bg-emerald-500/25"
+                          >
+                            <CheckCircle size={13} />
+                            Approve
+                          </button>
+                        )}
+
+                        {!b.isAccepted && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setConfirm({
+                                id: b.id,
+                                type: "reject",
+                                title: b.title ?? "Untitled",
+                                author:
+                                  b.writerName ?? b.writerEmail ?? undefined,
+                              })
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/15 px-3 py-1.5 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/25"
+                          >
+                            <XCircle size={13} />
+                            Reject
+                          </button>
+                        )}
+
+                        {b.isAccepted && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setConfirm({
+                                id: b.id,
+                                type: "delete",
+                                title: b.title ?? "Untitled",
+                                author:
+                                  b.writerName ?? b.writerEmail ?? undefined,
+                              })
+                            }
+                            title="Delete blog"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/15 px-3 py-1.5 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/25"
+                          >
+                            <Trash2 size={13} />
+                            Delete
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Expandable Excerpt Preview */}
+                    {isExpanded && (
+                      <div className="mt-4 rounded-xl border border-white/[0.07] bg-[#070d1b] p-4">
+                        <p className="mb-1.5 text-[10px] font-semibold tracking-[0.12em] text-slate-500 uppercase">
+                          EXCERPT PREVIEW
+                        </p>
+                        <p className="text-sm leading-relaxed text-slate-300">
+                          {getPreview(b) || "No content available"}
+                        </p>
+                        {b.writerEmail && (
+                          <p className="mt-2.5 text-xs text-slate-500">
+                            Author email:{" "}
+                            <span className="text-slate-400">
+                              {b.writerEmail}
+                            </span>
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
-          toolbar={
-            <div className="flex gap-2">
-              {(["all", "pending", "accepted"] as FilterType[]).map((f) => (
-                <button
-                  key={f}
-                  onClick={() => setFilter(f)}
-                  className={`rounded-lg px-3 py-2 text-xs font-bold tracking-wide uppercase transition-all ${
-                    filter === f
-                      ? "bg-blue-600 text-white shadow-lg shadow-blue-600/30"
-                      : "bg-white/5 text-white/60 hover:bg-white/10 hover:text-white"
-                  }`}
-                >
-                  {f}
-                  {f === "pending" && pendingCount > 0 && (
-                    <span className="ml-1.5 rounded-full bg-yellow-500/20 px-1.5 py-0.5 text-[10px] text-yellow-400">
-                      {pendingCount}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
-          }
-        />
+        </div>
       </main>
 
       {/* ================= ADD / EDIT MODAL ================= */}
@@ -525,7 +653,7 @@ export default function AdminBlogsPage() {
                 </>
               )}
               {confirm.author && (
-                <span className="mt-2 block text-xs text-gray-500">
+                <span className="mt-2 block text-xs text-slate-400">
                   by {confirm.author}
                 </span>
               )}
@@ -611,83 +739,91 @@ function BlogModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-md sm:p-4">
-      <div className="flex max-h-[90vh] w-full max-w-sm flex-col overflow-hidden rounded-lg border border-white/10 bg-[#1a2238] sm:max-w-lg sm:rounded-2xl 2xl:max-w-2xl">
-        <div className="flex items-center justify-between border-b border-white/10 px-4 py-4 sm:px-6 2xl:px-8">
-          <h3 className="4xl:text-xl text-sm font-semibold sm:text-base 2xl:text-lg">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-md sm:p-4">
+      <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0b1222] shadow-2xl 2xl:max-w-2xl">
+        <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4 sm:px-6">
+          <h3 className="text-base font-semibold text-white sm:text-lg">
             {initial ? "Edit Blog" : "Add New Blog"}
           </h3>
-          <X
+          <button
+            type="button"
             onClick={onClose}
-            className="4xl:h-6 4xl:w-6 flex-shrink-0 cursor-pointer text-white/60 hover:text-white 2xl:h-5 2xl:w-5"
-          />
+            aria-label="Close modal"
+            className="rounded-lg p-1 text-slate-400 transition-colors hover:bg-white/[0.06] hover:text-white"
+          >
+            <X size={18} />
+          </button>
         </div>
 
-        <div className="space-y-4 overflow-y-auto p-4 sm:p-6 2xl:p-8">
+        <div className="space-y-4 overflow-y-auto p-5 sm:p-6">
           {/* Topic Image */}
-          <label className="4xl:text-lg text-xs text-white/60 sm:text-sm 2xl:text-base">
-            Topic Image
-          </label>
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-slate-400">
+              Topic Image
+            </label>
+            <label
+              htmlFor="topicPic"
+              className="flex h-36 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/[0.15] bg-[#070d1b] text-slate-400 transition-colors hover:border-blue-500/60 hover:text-slate-200 sm:h-44"
+            >
+              {uploading ? (
+                <span className="inline-flex items-center gap-2 text-xs sm:text-sm">
+                  <Loader2 size={16} className="animate-spin text-blue-400" />
+                  Uploading...
+                </span>
+              ) : form.topicPic ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={form.topicPic}
+                  alt="Topic"
+                  className="h-full w-full rounded-xl object-cover"
+                />
+              ) : (
+                <>
+                  <Upload size={20} className="text-blue-400" />
+                  <span className="text-xs font-medium sm:text-sm">
+                    Click to upload an image
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    JPG, PNG, WebP • Max 5MB
+                  </span>
+                </>
+              )}
 
-          <label
-            htmlFor="topicPic"
-            className="4xl:h-64 flex h-32 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-white/30 text-white/50 hover:border-blue-500 sm:h-36 2xl:h-48 2xl:rounded-xl"
-          >
-            {uploading ? (
-              <span className="4xl:text-lg text-xs sm:text-sm 2xl:text-base">
-                Uploading...
-              </span>
-            ) : form.topicPic ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={form.topicPic}
-                alt="Topic"
-                className="h-full w-full rounded-lg object-cover"
+              <input
+                id="topicPic"
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files?.[0]) {
+                    void uploadImage(e.target.files[0]);
+                  }
+                }}
               />
-            ) : (
-              <>
-                <Upload size={20} className="4xl:h-8 4xl:w-8 2xl:h-6 2xl:w-6" />
-                <span className="4xl:text-lg text-xs sm:text-sm 2xl:text-base">
-                  Click to upload an image
-                </span>
-                <span className="4xl:text-base text-[10px] sm:text-xs 2xl:text-sm">
-                  JPG, PNG, WebP • Max 5MB
-                </span>
-              </>
-            )}
-
-            <input
-              id="topicPic"
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => {
-                if (e.target.files?.[0]) {
-                  void uploadImage(e.target.files[0]);
-                }
-              }}
-            />
-          </label>
+            </label>
+          </div>
 
           {/* Title */}
-          <label className="4xl:text-lg text-xs text-white/60 sm:text-sm 2xl:text-base">
-            Title
-          </label>
-          <input
-            className="4xl:px-5 4xl:py-4 4xl:text-lg w-full rounded-lg border border-white/30 bg-[#0f172a] px-3 py-2 text-xs sm:text-sm 2xl:px-4 2xl:py-3 2xl:text-base"
-            placeholder="e.g. Building your first startup"
-            value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
-          />
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-slate-400">
+              Title
+            </label>
+            <input
+              className={modalInputClass}
+              placeholder="e.g. Building your first startup"
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+            />
+          </div>
 
           {/* Tag & Status */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:gap-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="4xl:text-lg text-xs text-white/60 sm:text-sm 2xl:text-base">
+              <label className="mb-1.5 block text-xs font-medium text-slate-400">
                 Tag
               </label>
               <input
-                className="4xl:px-5 4xl:py-4 4xl:text-lg w-full rounded-lg border border-white/30 bg-[#0f172a] px-3 py-2 text-xs sm:text-sm 2xl:px-4 2xl:py-3 2xl:text-base"
+                className={modalInputClass}
                 placeholder="Technology, Innovation"
                 value={form.tag}
                 onChange={(e) => setForm({ ...form, tag: e.target.value })}
@@ -695,11 +831,11 @@ function BlogModal({
             </div>
 
             <div>
-              <label className="4xl:text-lg text-xs text-white/60 sm:text-sm 2xl:text-base">
+              <label className="mb-1.5 block text-xs font-medium text-slate-400">
                 Status
               </label>
               <select
-                className="4xl:px-5 4xl:py-4 4xl:text-lg w-full rounded-lg border border-white/30 bg-[#0f172a] px-3 py-2 text-xs sm:text-sm 2xl:px-4 2xl:py-3 2xl:text-base"
+                className={modalInputClass}
                 value={form.status}
                 onChange={(e) =>
                   setForm({ ...form, status: e.target.value as BlogStatus })
@@ -713,13 +849,13 @@ function BlogModal({
           </div>
 
           {/* Author */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:gap-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="4xl:text-lg text-xs text-white/60 sm:text-sm 2xl:text-base">
+              <label className="mb-1.5 block text-xs font-medium text-slate-400">
                 Author Name
               </label>
               <input
-                className="4xl:px-5 4xl:py-4 4xl:text-lg w-full rounded-lg border border-white/30 bg-[#0f172a] px-3 py-2 text-xs sm:text-sm 2xl:px-4 2xl:py-3 2xl:text-base"
+                className={modalInputClass}
                 placeholder="Author name"
                 value={form.writerName}
                 onChange={(e) =>
@@ -729,11 +865,11 @@ function BlogModal({
             </div>
 
             <div>
-              <label className="4xl:text-lg text-xs text-white/60 sm:text-sm 2xl:text-base">
+              <label className="mb-1.5 block text-xs font-medium text-slate-400">
                 Author Email
               </label>
               <input
-                className="4xl:px-5 4xl:py-4 4xl:text-lg w-full rounded-lg border border-white/30 bg-[#0f172a] px-3 py-2 text-xs sm:text-sm 2xl:px-4 2xl:py-3 2xl:text-base"
+                className={modalInputClass}
                 placeholder="author@example.com"
                 value={form.writerEmail}
                 onChange={(e) =>
@@ -744,42 +880,48 @@ function BlogModal({
           </div>
 
           {/* Intro */}
-          <label className="4xl:text-lg text-xs text-white/60 sm:text-sm 2xl:text-base">
-            Introduction
-          </label>
-          <textarea
-            rows={3}
-            className="w-full resize-none rounded-lg border border-white/30 bg-[#0f172a] px-3 py-2 text-xs sm:text-sm 2xl:px-4 2xl:py-3"
-            placeholder="Short introduction shown above the article..."
-            value={form.intro}
-            onChange={(e) => setForm({ ...form, intro: e.target.value })}
-          />
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-slate-400">
+              Introduction
+            </label>
+            <textarea
+              rows={3}
+              className={`${modalInputClass} resize-none`}
+              placeholder="Short introduction shown above the article..."
+              value={form.intro}
+              onChange={(e) => setForm({ ...form, intro: e.target.value })}
+            />
+          </div>
 
           {/* Content */}
-          <label className="4xl:text-lg text-xs text-white/60 sm:text-sm 2xl:text-base">
-            Content
-          </label>
-          <textarea
-            rows={8}
-            className="w-full rounded-lg border border-white/30 bg-[#0f172a] px-3 py-2 text-xs sm:text-sm 2xl:px-4 2xl:py-3"
-            placeholder="Write the blog content here. HTML is allowed."
-            value={form.content}
-            onChange={(e) => setForm({ ...form, content: e.target.value })}
-          />
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-slate-400">
+              Content
+            </label>
+            <textarea
+              rows={8}
+              className={modalInputClass}
+              placeholder="Write the blog content here. HTML is allowed."
+              value={form.content}
+              onChange={(e) => setForm({ ...form, content: e.target.value })}
+            />
+          </div>
         </div>
 
-        <div className="flex flex-col-reverse justify-end gap-3 border-t border-white/10 px-4 py-4 sm:flex-row sm:gap-4 sm:px-6 2xl:px-8">
+        <div className="flex flex-col-reverse justify-end gap-2.5 border-t border-white/[0.08] px-5 py-4 sm:flex-row sm:px-6">
           <button
+            type="button"
             onClick={onClose}
             disabled={saving}
-            className="4xl:px-5 4xl:py-3 4xl:text-lg px-3 py-2 text-xs text-white/60 hover:text-white disabled:opacity-50 sm:text-sm 2xl:px-4 2xl:py-2.5 2xl:text-base"
+            className="rounded-xl border border-white/[0.08] bg-[#070d1b] px-4 py-2 text-xs font-medium text-slate-300 transition-colors hover:text-white disabled:opacity-50"
           >
             Cancel
           </button>
           <button
+            type="button"
             onClick={() => onSave(form)}
             disabled={saving || uploading}
-            className="4xl:px-8 4xl:py-3 4xl:text-lg rounded-lg bg-blue-600 px-3 py-2 text-xs hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4 sm:text-sm 2xl:px-6 2xl:py-2.5 2xl:text-base"
+            className="rounded-xl bg-blue-600 px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? "Saving..." : "Save Blog"}
           </button>

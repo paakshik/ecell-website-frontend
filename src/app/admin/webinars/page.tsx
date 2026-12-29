@@ -2,9 +2,19 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import toast from "react-hot-toast";
-import { Plus, MapPin, Users, Pencil, Trash2, X, Upload } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  X,
+  Upload,
+  Search,
+  Download,
+  Loader2,
+  AlertCircle,
+  Calendar,
+} from "lucide-react";
 import adminApi from "@/lib/adminApi";
-import DataTable, { type DataTableColumn } from "@/components/admin/DataTable";
+import { csvCell, downloadCsvText } from "@/lib/download";
 import ConfirmDialog from "@/components/admin/ConfirmDialog";
 
 /* ================= TYPES ================= */
@@ -58,6 +68,30 @@ function fromApi(w: ApiWebinar): Webinar {
   };
 }
 
+function parseDateBadge(dateStr: string): {
+  month: string;
+  day: string;
+  year: string;
+} {
+  if (!dateStr) return { month: "TBD", day: "—", year: "" };
+  const parsed = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) {
+    const fallback = Date.parse(dateStr);
+    if (Number.isNaN(fallback)) return { month: "TBD", day: "—", year: "" };
+    const d = new Date(fallback);
+    return {
+      month: d.toLocaleString("en-US", { month: "short" }).toUpperCase(),
+      day: String(d.getDate()).padStart(2, "0"),
+      year: String(d.getFullYear()),
+    };
+  }
+  return {
+    month: parsed.toLocaleString("en-US", { month: "short" }).toUpperCase(),
+    day: String(parsed.getDate()).padStart(2, "0"),
+    year: String(parsed.getFullYear()),
+  };
+}
+
 const CLOUDINARY_CLOUD_NAME =
   process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME ?? "dysisk9kx";
 const CLOUDINARY_UPLOAD_PRESET =
@@ -70,11 +104,15 @@ const STATUS_LABELS: Record<WebinarStatus, string> = {
   ENDED: "Ended",
 };
 
+const modalInputClass =
+  "w-full rounded-xl border border-white/[0.08] bg-[#070d1b] px-3.5 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 transition-colors focus:border-blue-500/60";
+
 /* ================= PAGE ================= */
 export default function AdminWebinarsPage() {
   const [webinars, setWebinars] = useState<Webinar[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Webinar | null>(null);
   const [saving, setSaving] = useState(false);
@@ -137,10 +175,10 @@ export default function AdminWebinarsPage() {
         );
         toast.success("Webinar updated");
       } else {
-        const res = await adminApi.post<{ data: ApiWebinar }>("/api/webinars", {
-          ...payload,
-          status: "OPEN",
-        });
+        const res = await adminApi.post<{ data: ApiWebinar }>(
+          "/api/webinars",
+          payload,
+        );
         const saved = fromApi(res.data.data);
         setWebinars((prev) => [saved, ...prev]);
         toast.success("Webinar added");
@@ -186,132 +224,256 @@ export default function AdminWebinarsPage() {
     }
   };
 
-  const columns = useMemo<DataTableColumn<Webinar>[]>(
-    () => [
-      {
-        id: "title",
-        header: "Webinar",
-        value: (w) => w.title,
-        render: (w) => (
-          <div className="max-w-xs min-w-0">
-            <p className="truncate text-sm font-semibold text-white">
-              {w.title}
-            </p>
-            <p className="mt-0.5 text-xs text-white/50">
-              {w.date}
-              {w.time ? ` · ${w.time}` : ""}
-            </p>
-          </div>
-        ),
-      },
-      {
-        id: "venue",
-        header: "Venue",
-        value: (w) => w.venue,
-        render: (w) => (
-          <span className="flex items-center gap-1 text-xs text-white/70">
-            <MapPin size={12} /> {w.venue || "—"}
-          </span>
-        ),
-      },
-      {
-        id: "status",
-        header: "Status",
-        value: (w) => STATUS_LABELS[w.status],
-        render: (w) => (
-          <span
-            className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold whitespace-nowrap uppercase ${
-              w.status === "OPEN"
-                ? "bg-green-500/20 text-green-400"
-                : w.status === "CLOSED"
-                  ? "bg-yellow-500/20 text-yellow-400"
-                  : "bg-white/10 text-white/60"
-            }`}
-          >
-            {STATUS_LABELS[w.status]}
-          </span>
-        ),
-      },
-      {
-        id: "registered",
-        header: "Registered",
-        value: (w) => w.registered,
-        render: (w) => (
-          <span className="flex items-center gap-1 text-xs whitespace-nowrap text-white/70">
-            <Users size={12} /> {w.registered}
-          </span>
-        ),
-      },
-      {
-        id: "actions",
-        header: "Actions",
-        headerClassName: "text-right",
-        className: "text-right",
-        render: (w) => (
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <button
-              onClick={() => openEdit(w)}
-              className="flex items-center gap-1 text-xs whitespace-nowrap text-white/70 hover:text-white"
-            >
-              <Pencil size={12} /> Edit
-            </button>
+  const filteredWebinars = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return webinars;
+    return webinars.filter((w) =>
+      [w.title, w.venue, w.date, w.description, ...w.tags]
+        .join(" ")
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [webinars, search]);
 
-            {w.status === "OPEN" && (
-              <button
-                onClick={() => setConfirm({ id: w.id, type: "close" })}
-                className="text-xs whitespace-nowrap text-yellow-400 hover:text-yellow-300"
-              >
-                Close Reg
-              </button>
-            )}
-
-            <button
-              onClick={() => setConfirm({ id: w.id, type: "delete" })}
-              title="Delete webinar"
-              className="text-white/60 transition-colors hover:text-red-400"
-            >
-              <Trash2 size={14} />
-            </button>
-          </div>
-        ),
-      },
-    ],
-    [],
-  );
+  const handleExportCsv = () => {
+    if (filteredWebinars.length === 0) return;
+    const header = [
+      "Title",
+      "Date",
+      "Time",
+      "Venue",
+      "Status",
+      "Registered",
+      "Tags",
+    ];
+    const lines = filteredWebinars.map((w) => [
+      w.title,
+      w.date,
+      w.time,
+      w.venue,
+      STATUS_LABELS[w.status],
+      String(w.registered),
+      w.tags.join(", "),
+    ]);
+    downloadCsvText("webinars.csv", header, lines, csvCell);
+  };
 
   return (
-    <div className="flex min-h-screen bg-gradient-to-br from-[#0b1220] to-[#060b16] text-white">
-      <main className="admin-main min-w-0 flex-1 p-3 pt-20 sm:p-4 sm:pt-24 md:p-6 lg:p-8 lg:pt-0 2xl:p-12">
-        <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-center sm:justify-between sm:gap-6 2xl:mb-12">
-          <div>
-            <h1 className="4xl:text-5xl text-xl font-semibold sm:text-2xl lg:text-3xl 2xl:text-4xl">
-              Webinars
-            </h1>
-            <p className="4xl:text-lg mt-1 text-xs text-white/50 sm:text-sm 2xl:text-base">
-              Manage your upcoming and past webinar sessions
-            </p>
+    <div className="flex min-h-screen bg-[#050914] bg-[radial-gradient(ellipse_70%_45%_at_50%_100%,rgba(30,64,175,0.12),transparent)] text-white">
+      <main className="admin-main min-w-0 flex-1 px-4 pt-20 pb-12 sm:px-6 lg:px-8 lg:pt-8 xl:px-10">
+        <div className="mx-auto w-full max-w-7xl space-y-6">
+          {/* Header */}
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <p className="text-[11px] font-semibold tracking-[0.14em] text-blue-400/90 uppercase">
+                ADMIN / WEBINARS
+              </p>
+              <h1 className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                Webinars &amp; Speaker Sessions
+              </h1>
+              <p className="mt-1 text-sm text-slate-400">
+                Schedule upcoming sessions, upload posters, and manage
+                registrations
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="relative w-full sm:w-64">
+                <Search
+                  size={15}
+                  className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-500"
+                />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search webinars..."
+                  className="w-full rounded-xl border border-white/[0.08] bg-[#070d1b] py-2 pr-3.5 pl-9 text-sm text-white transition-colors outline-none placeholder:text-slate-500 focus:border-blue-500/60"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                disabled={filteredWebinars.length === 0}
+                className="inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#0b1222] px-3.5 py-2 text-xs font-medium text-slate-300 transition-colors hover:border-white/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Download size={14} />
+                Export CSV
+              </button>
+
+              <button
+                type="button"
+                onClick={openAdd}
+                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-blue-600/25 transition-colors hover:bg-blue-500"
+              >
+                <Plus size={15} />
+                Add Webinar
+              </button>
+            </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <button
-              onClick={openAdd}
-              className="4xl:px-8 4xl:py-4 4xl:text-lg flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs whitespace-nowrap hover:bg-blue-500 sm:px-4 sm:text-sm 2xl:px-6 2xl:py-3 2xl:text-base"
-            >
-              <Plus size={16} className="2xl:h-5 2xl:w-5" /> Add Webinar
-            </button>
-          </div>
+          {/* Content */}
+          {loading ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-white/[0.07] bg-[#0b1222]/95 py-20 text-slate-400">
+              <Loader2 className="h-7 w-7 animate-spin text-blue-400" />
+              <p className="mt-3 text-sm">Loading webinars...</p>
+            </div>
+          ) : error ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-red-500/20 bg-red-500/5 px-6 py-16 text-center">
+              <AlertCircle className="h-8 w-8 text-red-400" />
+              <p className="mt-3 text-sm text-red-300">{error}</p>
+              <button
+                type="button"
+                onClick={() => void fetchWebinars()}
+                className="mt-4 rounded-xl border border-red-500/30 bg-red-500/15 px-4 py-2 text-xs font-semibold text-red-200 transition-colors hover:bg-red-500/25"
+              >
+                Try Again
+              </button>
+            </div>
+          ) : filteredWebinars.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-white/[0.07] bg-[#0b1222]/95 px-6 py-16 text-center">
+              <Calendar className="h-9 w-9 text-slate-600" />
+              <p className="mt-3 text-sm font-medium text-slate-300">
+                {webinars.length === 0
+                  ? "No webinars yet. Add one to get started."
+                  : "No webinars match your search."}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {filteredWebinars.map((w) => {
+                const badge = parseDateBadge(w.date);
+                const cleanTags = w.tags.map((t) => t.trim()).filter(Boolean);
+
+                return (
+                  <div
+                    key={w.id}
+                    className="flex flex-col gap-5 rounded-2xl border border-white/[0.07] bg-[#0b1222]/95 p-5 transition-colors hover:border-white/[0.14] lg:flex-row lg:items-center lg:justify-between"
+                  >
+                    <div className="flex min-w-0 flex-1 items-start gap-4 sm:gap-5">
+                      {/* Date Badge */}
+                      <div
+                        className={`flex w-16 shrink-0 flex-col items-center justify-center rounded-2xl border py-2.5 text-center sm:w-20 sm:py-3 ${
+                          w.status === "OPEN"
+                            ? "border-blue-500/25 bg-[#0e1933]"
+                            : "border-white/[0.08] bg-[#070d1b]"
+                        }`}
+                      >
+                        <span
+                          className={`text-[10px] font-bold tracking-[0.16em] uppercase ${
+                            w.status === "OPEN"
+                              ? "text-blue-300"
+                              : "text-slate-400"
+                          }`}
+                        >
+                          {badge.month}
+                        </span>
+                        <span className="mt-0.5 text-2xl leading-tight font-bold text-white">
+                          {badge.day}
+                        </span>
+                        {badge.year && (
+                          <span className="text-[11px] text-slate-400">
+                            {badge.year}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Details */}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <h2 className="text-base font-bold text-white sm:text-lg">
+                            {w.title}
+                          </h2>
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                              w.status === "OPEN"
+                                ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
+                                : w.status === "CLOSED"
+                                  ? "border-amber-500/30 bg-amber-500/15 text-amber-300"
+                                  : "border-slate-500/30 bg-slate-500/15 text-slate-300"
+                            }`}
+                          >
+                            {w.status === "OPEN" && (
+                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                            )}
+                            {STATUS_LABELS[w.status]}
+                          </span>
+                        </div>
+
+                        {w.description && (
+                          <p className="mt-1.5 line-clamp-2 text-sm text-slate-400">
+                            {w.description}
+                          </p>
+                        )}
+
+                        <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-400">
+                          {w.time && <span>{w.time}</span>}
+                          {w.time && w.venue && (
+                            <span className="text-slate-600">·</span>
+                          )}
+                          {w.venue && <span>{w.venue}</span>}
+                          {(w.time || w.venue) && (
+                            <span className="text-slate-600">·</span>
+                          )}
+                          <span className="font-semibold text-blue-400">
+                            {w.registered} Registered
+                          </span>
+                        </div>
+
+                        {cleanTags.length > 0 && (
+                          <div className="mt-3 flex flex-wrap gap-1.5">
+                            {cleanTags.map((tag) => (
+                              <span
+                                key={tag}
+                                className="rounded-md border border-white/[0.08] bg-[#070d1b] px-2 py-0.5 text-[10px] font-semibold tracking-wider text-slate-300 uppercase"
+                              >
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(w)}
+                        className="rounded-xl border border-white/[0.08] bg-[#070d1b] px-3.5 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-white/20 hover:text-white"
+                      >
+                        Edit Details
+                      </button>
+
+                      {w.status === "OPEN" && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setConfirm({ id: w.id, type: "close" })
+                          }
+                          className="rounded-xl border border-amber-500/30 bg-amber-500/15 px-3.5 py-2 text-xs font-medium text-amber-300 transition-colors hover:bg-amber-500/25"
+                        >
+                          Close Reg
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => setConfirm({ id: w.id, type: "delete" })}
+                        title="Delete webinar"
+                        aria-label="Delete webinar"
+                        className="rounded-xl border border-red-500/25 bg-red-500/10 p-2 text-red-400 transition-colors hover:bg-red-500/20"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
-
-        <DataTable
-          columns={columns}
-          rows={webinars}
-          getRowId={(w) => w.id}
-          loading={loading}
-          error={error}
-          searchPlaceholder="Search webinars..."
-          emptyMessage="No webinars yet. Add one to get started."
-          exportFileName="webinars.csv"
-        />
       </main>
 
       {/* ================= ADD / EDIT MODAL ================= */}
@@ -370,7 +532,7 @@ function WebinarModal({
     tags: initial?.tags ?? [],
     description: initial?.description ?? "",
     registered: initial?.registered ?? 0,
-    status: initial?.status ?? "OPEN",
+    status: initial?.status ?? "DRAFT",
     poster: initial?.poster ?? "",
   });
 
@@ -411,95 +573,103 @@ function WebinarModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-md sm:p-4">
-      <div className="flex max-h-[90vh] w-full max-w-sm flex-col overflow-hidden rounded-lg border border-white/10 bg-[#1a2238] sm:max-w-lg sm:rounded-2xl 2xl:max-w-2xl">
-        <div className="flex items-center justify-between border-b border-white/10 px-4 py-4 sm:px-6 2xl:px-8">
-          <h3 className="4xl:text-xl text-sm font-semibold sm:text-base 2xl:text-lg">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-md sm:p-4">
+      <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0b1222] shadow-2xl 2xl:max-w-2xl">
+        <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4 sm:px-6">
+          <h3 className="text-base font-semibold text-white sm:text-lg">
             {initial ? "Edit Webinar" : "Add New Webinar"}
           </h3>
-          <X
+          <button
+            type="button"
             onClick={onClose}
-            className="4xl:w-6 4xl:h-6 flex-shrink-0 cursor-pointer text-white/60 hover:text-white 2xl:h-5 2xl:w-5"
-          />
+            aria-label="Close modal"
+            className="rounded-lg p-1 text-slate-400 transition-colors hover:bg-white/[0.06] hover:text-white"
+          >
+            <X size={18} />
+          </button>
         </div>
 
-        <div className="space-y-4 overflow-y-auto p-4 sm:p-6 2xl:p-8">
+        <div className="space-y-4 overflow-y-auto p-5 sm:p-6">
           {/* Poster */}
-          <label className="4xl:text-lg text-xs text-white/60 sm:text-sm 2xl:text-base">
-            Webinar Poster
-          </label>
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-slate-400">
+              Webinar Poster
+            </label>
+            <label
+              htmlFor="poster"
+              className="flex h-36 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/[0.15] bg-[#070d1b] text-slate-400 transition-colors hover:border-blue-500/60 hover:text-slate-200 sm:h-44"
+            >
+              {uploading ? (
+                <span className="inline-flex items-center gap-2 text-xs sm:text-sm">
+                  <Loader2 size={16} className="animate-spin text-blue-400" />
+                  Uploading...
+                </span>
+              ) : form.poster ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={form.poster || "/placeholder.svg"}
+                  alt="Poster"
+                  className="h-full w-full rounded-xl object-cover"
+                />
+              ) : (
+                <>
+                  <Upload size={20} className="text-blue-400" />
+                  <span className="text-xs font-medium sm:text-sm">
+                    Click to upload or drag and drop
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    JPG, PNG • Recommended 800×400
+                  </span>
+                </>
+              )}
 
-          <label
-            htmlFor="poster"
-            className="4xl:h-64 flex h-32 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-white/30 text-white/50 hover:border-blue-500 sm:h-36 2xl:h-48 2xl:rounded-xl"
-          >
-            {uploading ? (
-              <span className="4xl:text-lg text-xs sm:text-sm 2xl:text-base">
-                Uploading...
-              </span>
-            ) : form.poster ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={form.poster || "/placeholder.svg"}
-                alt="Poster"
-                className="h-full w-full rounded-lg object-cover"
+              <input
+                id="poster"
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files?.[0]) {
+                    void uploadPoster(e.target.files[0]);
+                  }
+                }}
               />
-            ) : (
-              <>
-                <Upload size={20} className="4xl:w-8 4xl:h-8 2xl:h-6 2xl:w-6" />
-                <span className="4xl:text-lg text-xs sm:text-sm 2xl:text-base">
-                  Click to upload or drag and drop
-                </span>
-                <span className="4xl:text-base text-[10px] sm:text-xs 2xl:text-sm">
-                  JPG, PNG • Recommended 800×400
-                </span>
-              </>
-            )}
-
-            <input
-              id="poster"
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => {
-                if (e.target.files?.[0]) {
-                  void uploadPoster(e.target.files[0]);
-                }
-              }}
-            />
-          </label>
+            </label>
+          </div>
 
           {/* Title */}
-          <label className="4xl:text-lg text-xs text-white/60 sm:text-sm 2xl:text-base">
-            Title
-          </label>
-          <input
-            className="4xl:px-5 4xl:py-4 4xl:text-lg w-full rounded-lg border border-white/30 bg-[#0f172a] px-3 py-2 text-xs sm:text-sm 2xl:px-4 2xl:py-3 2xl:text-base"
-            placeholder="e.g. Masterclass: Advanced UI Design"
-            value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
-          />
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-slate-400">
+              Title
+            </label>
+            <input
+              className={modalInputClass}
+              placeholder="e.g. Masterclass: Advanced UI Design"
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+            />
+          </div>
 
           {/* Date & Time */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:gap-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="4xl:text-lg text-xs text-white/60 sm:text-sm 2xl:text-base">
+              <label className="mb-1.5 block text-xs font-medium text-slate-400">
                 Date
               </label>
               <input
                 type="date"
-                className="4xl:px-5 4xl:py-4 4xl:text-lg w-full rounded-lg border border-white/30 bg-[#0f172a] px-3 py-2 text-xs sm:text-sm 2xl:px-4 2xl:py-3 2xl:text-base"
+                className={modalInputClass}
                 value={form.date}
                 onChange={(e) => setForm({ ...form, date: e.target.value })}
               />
             </div>
 
             <div>
-              <label className="4xl:text-lg text-xs text-white/60 sm:text-sm 2xl:text-base">
+              <label className="mb-1.5 block text-xs font-medium text-slate-400">
                 Time
               </label>
               <input
-                className="4xl:px-5 4xl:py-4 w-full resize-none rounded-lg border border-white/30 bg-[#0f172a] px-3 py-2 text-xs sm:text-sm 2xl:px-4 2xl:py-3 2xl:text-base"
+                className={modalInputClass}
                 placeholder="10:00 AM – 11:30 AM IST"
                 value={form.time}
                 onChange={(e) => setForm({ ...form, time: e.target.value })}
@@ -508,56 +678,91 @@ function WebinarModal({
           </div>
 
           {/* Venue */}
-          <label className="4xl:text-lg text-xs text-white/60 sm:text-sm 2xl:text-base">
-            Venue
-          </label>
-          <input
-            className="4xl:px-5 4xl:py-4 4xl:text-lg w-full rounded-lg border border-white/30 bg-[#0f172a] px-3 py-2 text-xs sm:text-sm 2xl:px-4 2xl:py-3 2xl:text-base"
-            placeholder="Zoom / Google Meet / Auditorium"
-            value={form.venue}
-            onChange={(e) => setForm({ ...form, venue: e.target.value })}
-          />
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-slate-400">
+              Venue
+            </label>
+            <input
+              className={modalInputClass}
+              placeholder="Zoom / Google Meet / Auditorium"
+              value={form.venue}
+              onChange={(e) => setForm({ ...form, venue: e.target.value })}
+            />
+          </div>
 
           {/* Tags */}
-          <label className="4xl:text-lg text-xs text-white/60 sm:text-sm 2xl:text-base">
-            Tags (comma separated)
-          </label>
-          <input
-            className="4xl:px-5 4xl:py-4 4xl:text-lg w-full rounded-lg border border-white/30 bg-[#0f172a] px-3 py-2 text-xs sm:text-sm 2xl:px-4 2xl:py-3 2xl:text-base"
-            placeholder="ai, design, frontend"
-            value={form.tags.join(", ")}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                tags: e.target.value.split(","),
-              })
-            }
-          />
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-slate-400">
+              Tags (comma separated)
+            </label>
+            <input
+              className={modalInputClass}
+              placeholder="ai, design, frontend"
+              value={form.tags.join(", ")}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  tags: e.target.value.split(","),
+                })
+              }
+            />
+          </div>
 
           {/* Description */}
-          <label className="4xl:text-lg text-xs text-white/60 sm:text-sm 2xl:text-base">
-            Description
-          </label>
-          <textarea
-            className="w-full resize-none rounded-lg border border-white/30 bg-[#0f172a] px-3 py-2 text-xs sm:text-sm 2xl:px-4 2xl:py-3"
-            placeholder="Write detailed webinar description here..."
-            value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
-          />
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-slate-400">
+              Description
+            </label>
+            <textarea
+              rows={3}
+              className={`${modalInputClass} resize-none`}
+              placeholder="Write detailed webinar description here..."
+              value={form.description}
+              onChange={(e) =>
+                setForm({ ...form, description: e.target.value })
+              }
+            />
+          </div>
+
+          {/* Status */}
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-slate-400">
+              Status
+            </label>
+            <select
+              aria-label="Webinar status"
+              className={modalInputClass}
+              value={form.status}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  status: e.target.value as WebinarStatus,
+                })
+              }
+            >
+              {(Object.keys(STATUS_LABELS) as WebinarStatus[]).map((status) => (
+                <option key={status} value={status} className="bg-[#070d1b]">
+                  {STATUS_LABELS[status]}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        <div className="flex flex-col-reverse justify-end gap-3 border-t border-white/10 px-4 py-4 sm:flex-row sm:gap-4 sm:px-6 2xl:px-8">
+        <div className="flex flex-col-reverse justify-end gap-2.5 border-t border-white/[0.08] px-5 py-4 sm:flex-row sm:px-6">
           <button
+            type="button"
             onClick={onClose}
             disabled={saving}
-            className="4xl:px-5 4xl:py-3 4xl:text-lg px-3 py-2 text-xs text-white/60 hover:text-white disabled:opacity-50 sm:text-sm 2xl:px-4 2xl:py-2.5 2xl:text-base"
+            className="rounded-xl border border-white/[0.08] bg-[#070d1b] px-4 py-2 text-xs font-medium text-slate-300 transition-colors hover:text-white disabled:opacity-50"
           >
             Cancel
           </button>
           <button
+            type="button"
             onClick={() => onSave(form)}
-            disabled={saving}
-            className="4xl:px-8 4xl:py-3 4xl:text-lg rounded-lg bg-blue-600 px-3 py-2 text-xs hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4 sm:text-sm 2xl:px-6 2xl:py-2.5 2xl:text-base"
+            disabled={saving || uploading}
+            className="rounded-xl bg-blue-600 px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? "Saving..." : "Save Webinar"}
           </button>

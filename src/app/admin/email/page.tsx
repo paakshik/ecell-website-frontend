@@ -14,6 +14,7 @@ import {
   Users,
   XCircle,
 } from "lucide-react";
+import DOMPurify from "isomorphic-dompurify";
 import adminApi from "@/lib/adminApi";
 
 /* ---------- Backend shapes ---------- */
@@ -102,7 +103,7 @@ const SOURCES: { value: string; label: string }[] = [
   { value: "team", label: "Team members" },
 ];
 
-const ROLES = ["CLIENT", "ADMIN", "SUPERADMIN", "TEAM_LEADER"];
+const ROLES = ["CLIENT", "ADMIN", "SUPERADMIN"];
 
 const DEPARTMENTS = [
   "CSE",
@@ -210,28 +211,31 @@ function Bars({ rows, emptyText }: { rows: CountRow[]; emptyText: string }) {
   const max = Math.max(1, ...rows.map((row) => row.count));
   if (rows.length === 0 || rows.every((row) => row.count === 0)) {
     return (
-      <p className="py-6 text-center text-sm text-white/40">{emptyText}</p>
+      <p className="py-6 text-center text-sm text-slate-500">{emptyText}</p>
     );
   }
   return (
-    <div className="space-y-2">
+    <div className="space-y-2.5">
       {rows.map((row, index) => {
         const label = row.domain ?? row.department ?? "";
         return (
-          <div key={label} className="flex items-center gap-2">
-            <span className="w-32 truncate text-xs text-white/70" title={label}>
+          <div key={label} className="flex items-center gap-2.5">
+            <span
+              className="w-32 truncate text-xs text-slate-300"
+              title={label}
+            >
               {label}
             </span>
-            <div className="relative h-4 flex-1 rounded bg-white/5">
+            <div className="relative h-3.5 flex-1 overflow-hidden rounded-full border border-white/[0.06] bg-[#070d1b]">
               <div
-                className="h-4 rounded"
+                className="h-full rounded-full"
                 style={{
                   width: `${(row.count / max) * 100}%`,
                   background: CHART_COLORS[index % CHART_COLORS.length],
                 }}
               />
             </div>
-            <span className="w-8 text-right text-xs text-white/70">
+            <span className="w-8 text-right font-mono text-xs text-slate-400">
               {row.count}
             </span>
           </div>
@@ -245,15 +249,15 @@ function Bars({ rows, emptyText }: { rows: CountRow[]; emptyText: string }) {
 
 function StatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
-    DRAFT: "bg-gray-500/15 text-gray-300",
-    SENDING: "bg-blue-500/15 text-blue-300",
-    SENT: "bg-green-500/15 text-green-300",
-    FAILED: "bg-red-500/15 text-red-300",
-    CANCELLED: "bg-amber-500/15 text-amber-300",
+    DRAFT: "border-slate-500/30 bg-slate-500/15 text-slate-300",
+    SENDING: "border-blue-500/30 bg-blue-500/15 text-blue-300",
+    SENT: "border-emerald-500/30 bg-emerald-500/15 text-emerald-300",
+    FAILED: "border-red-500/30 bg-red-500/15 text-red-300",
+    CANCELLED: "border-amber-500/30 bg-amber-500/15 text-amber-300",
   };
   return (
     <span
-      className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
+      className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wider uppercase ${
         styles[status] ?? styles.DRAFT
       }`}
     >
@@ -277,7 +281,7 @@ function CheckGroup({
 }) {
   return (
     <div>
-      <p className="mb-2 text-xs font-medium tracking-wide text-gray-400 uppercase">
+      <p className="mb-2 text-[11px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
         {title}
       </p>
       <div className="flex flex-wrap gap-2">
@@ -288,10 +292,10 @@ function CheckGroup({
               key={option.value}
               type="button"
               onClick={() => onToggle(option.value)}
-              className={`rounded-full border px-3 py-1 text-xs transition-colors ${
+              className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
                 isOn
-                  ? "border-blue-500 bg-blue-600/20 text-blue-300"
-                  : "border-white/10 bg-white/5 text-white/60 hover:border-white/20 hover:text-white"
+                  ? "border-blue-500/60 bg-blue-600/20 text-blue-300 shadow-sm shadow-blue-600/15"
+                  : "border-white/[0.08] bg-[#070d1b] text-slate-400 hover:border-white/20 hover:text-white"
               }`}
             >
               {option.label}
@@ -333,8 +337,8 @@ function ComposeEditor({
     "rounded px-2 py-1.5 text-xs text-slate-300 transition-colors hover:bg-white/10 hover:text-white";
 
   return (
-    <div className="overflow-hidden rounded-xl border border-white/10 bg-black/20 focus-within:border-blue-500/50">
-      <div className="flex flex-wrap items-center gap-1 border-b border-white/10 bg-white/5 p-2">
+    <div className="overflow-hidden rounded-xl border border-white/[0.08] bg-[#070d1b] focus-within:border-blue-500/60">
+      <div className="flex flex-wrap items-center gap-1 border-b border-white/[0.08] bg-[#0b1222] p-2">
         <button
           type="button"
           title="Bold"
@@ -397,7 +401,7 @@ function ComposeEditor({
 }
 
 const inputClass =
-  "w-full rounded-xl border border-white/10 bg-[#0f172a] px-3 py-2 text-sm text-white outline-none placeholder:text-gray-500 focus:border-blue-500";
+  "w-full rounded-xl border border-white/[0.08] bg-[#070d1b] px-3.5 py-2 text-sm text-white outline-none placeholder:text-slate-500 transition-colors focus:border-blue-500/60";
 
 /* ================= PAGE ================= */
 
@@ -594,6 +598,22 @@ export default function AdminEmailPage() {
     setSending(true);
     setSendMessage(null);
     try {
+      // Re-check the audience count right before sending. The audience can
+      // change while the campaign is being reviewed.
+      const freshPreview = await adminApi.post<{
+        status: string;
+        data: PreviewResult;
+      }>("/api/admin/email/preview", segment);
+      const freshCount = freshPreview.data.data.count;
+      if (freshCount !== count) {
+        setPreview(freshPreview.data.data);
+        setConfirmText("");
+        setSendMessage(
+          `Audience changed from ${count} to ${freshCount}. Type the new count to confirm.`,
+        );
+        return;
+      }
+
       const res = await adminApi.post<{
         status: string;
         message?: string;
@@ -724,49 +744,52 @@ export default function AdminEmailPage() {
   ];
 
   return (
-    <div className="flex min-h-screen bg-gradient-to-br from-[#0b1220] to-[#060b16] text-white">
-      <main className="admin-main min-w-0 flex-1 px-4 pt-20 pb-8 sm:px-6 lg:pt-8 xl:px-8 2xl:px-10 2xl:pt-10">
+    <div className="flex min-h-screen bg-[#050914] bg-[radial-gradient(ellipse_70%_45%_at_50%_100%,rgba(30,64,175,0.12),transparent)] text-white">
+      <main className="admin-main min-w-0 flex-1 px-4 pt-20 pb-12 sm:px-6 lg:px-8 lg:pt-8 xl:px-10">
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           className="mx-auto w-full max-w-7xl space-y-6"
         >
           {/* Header */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className="flex items-center gap-2 text-2xl font-bold text-white">
+              <p className="text-[11px] font-semibold tracking-[0.14em] text-blue-400/90 uppercase">
+                ADMIN / EMAIL
+              </p>
+              <h1 className="mt-1 flex items-center gap-2.5 text-2xl font-bold tracking-tight text-white sm:text-3xl">
                 <Mail className="h-6 w-6 text-blue-400" />
                 Email Campaigns
               </h1>
-              <p className="mt-1 text-sm text-gray-400">
+              <p className="mt-1 text-sm text-slate-400">
                 Pick who gets the email, write it, then review and send.
               </p>
             </div>
           </div>
 
           {/* Steps */}
-          <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+          <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm">
             {steps.map((item) => {
               const isDone = item.n < step;
               const isActive = item.n === step;
               return (
                 <div
                   key={item.n}
-                  className={`flex items-center gap-2 rounded-full border px-4 py-2 ${
+                  className={`flex items-center gap-2 rounded-full border px-4 py-1.5 font-medium transition-colors ${
                     isActive
-                      ? "border-blue-500 bg-blue-600/20 text-blue-300"
+                      ? "border-blue-500/60 bg-blue-600/20 text-blue-300 shadow-sm shadow-blue-600/15"
                       : isDone
-                        ? "border-green-500/40 bg-green-500/10 text-green-300"
-                        : "border-white/10 bg-white/5 text-white/40"
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                        : "border-white/[0.08] bg-[#0b1222]/95 text-slate-400"
                   }`}
                 >
                   <span
                     className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
                       isActive
-                        ? "bg-blue-500 text-white"
+                        ? "bg-blue-600 text-white"
                         : isDone
-                          ? "bg-green-500 text-white"
-                          : "bg-white/10 text-white/50"
+                          ? "bg-emerald-500 text-white"
+                          : "bg-white/10 text-slate-400"
                     }`}
                   >
                     {item.n}
@@ -780,7 +803,7 @@ export default function AdminEmailPage() {
           {/* ========== STEP 1: AUDIENCE ========== */}
           {step === 1 && (
             <>
-              <div className="space-y-5 rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+              <div className="space-y-5 rounded-2xl border border-white/[0.07] bg-[#0b1222]/95 p-5 sm:p-6">
                 <CheckGroup
                   title="Source"
                   options={SOURCES}
@@ -792,7 +815,7 @@ export default function AdminEmailPage() {
                   title="Role"
                   options={ROLES.map((role) => ({
                     value: role,
-                    label: role === "TEAM_LEADER" ? "Team Leader" : role,
+                    label: role,
                   }))}
                   selected={filters.roles}
                   onToggle={(value) => toggle("roles", value)}
@@ -952,7 +975,7 @@ export default function AdminEmailPage() {
                   <button
                     type="button"
                     onClick={() => setFilters(EMPTY_FILTERS)}
-                    className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+                    className="inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#070d1b] px-4 py-2 text-xs font-medium text-slate-300 transition-colors hover:border-white/20 hover:text-white"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
                     Clear filters
@@ -962,14 +985,14 @@ export default function AdminEmailPage() {
 
               {/* Live count + sample */}
               <div className="grid gap-6 lg:grid-cols-3">
-                <div className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.02] p-5 lg:col-span-2">
+                <div className="space-y-4 rounded-2xl border border-white/[0.07] bg-[#0b1222]/95 p-5 sm:p-6 lg:col-span-2">
                   <div className="flex flex-wrap items-end justify-between gap-4">
                     <div>
-                      <p className="text-xs font-medium tracking-wide text-gray-400 uppercase">
+                      <p className="text-[11px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
                         Matching recipients
                       </p>
                       {loadingPreview ? (
-                        <p className="mt-1 text-2xl font-bold text-white/60">
+                        <p className="mt-1 text-2xl font-bold text-slate-400">
                           Counting...
                         </p>
                       ) : error ? (
@@ -978,13 +1001,13 @@ export default function AdminEmailPage() {
                         <p className="mt-1 flex items-center gap-2 text-3xl font-bold text-white">
                           <Users className="h-6 w-6 text-blue-400" />
                           {count}{" "}
-                          <span className="text-base font-normal text-gray-400">
+                          <span className="text-base font-normal text-slate-400">
                             recipient{count === 1 ? "" : "s"}
                           </span>
                         </p>
                       )}
                       {!loadingPreview && !error && preview && (
-                        <p className="mt-1 text-xs text-gray-500">
+                        <p className="mt-1 text-xs text-slate-500">
                           Skipped invalid emails: {preview.skipped.length}
                         </p>
                       )}
@@ -998,7 +1021,7 @@ export default function AdminEmailPage() {
                         setTestMessage(null);
                         setStep(2);
                       }}
-                      className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-blue-600/20 transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm"
                     >
                       Next: Compose
                       <ArrowRight className="h-4 w-4" />
@@ -1006,15 +1029,25 @@ export default function AdminEmailPage() {
                   </div>
 
                   {/* Sample table */}
-                  <div className="overflow-x-auto rounded-xl border border-white/10">
+                  <div className="overflow-x-auto rounded-xl border border-white/[0.08] bg-[#070d1b]">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-white/5 text-gray-400">
+                      <thead className="border-b border-white/[0.07] bg-white/[0.03] text-slate-400">
                         <tr>
-                          <th className="px-3 py-2 font-medium">Email</th>
-                          <th className="px-3 py-2 font-medium">Name</th>
-                          <th className="px-3 py-2 font-medium">Department</th>
-                          <th className="px-3 py-2 font-medium">Team</th>
-                          <th className="px-3 py-2 font-medium">Sources</th>
+                          <th className="px-3.5 py-2.5 text-[10px] font-semibold tracking-wider uppercase">
+                            Email
+                          </th>
+                          <th className="px-3.5 py-2.5 text-[10px] font-semibold tracking-wider uppercase">
+                            Name
+                          </th>
+                          <th className="px-3.5 py-2.5 text-[10px] font-semibold tracking-wider uppercase">
+                            Department
+                          </th>
+                          <th className="px-3.5 py-2.5 text-[10px] font-semibold tracking-wider uppercase">
+                            Team
+                          </th>
+                          <th className="px-3.5 py-2.5 text-[10px] font-semibold tracking-wider uppercase">
+                            Sources
+                          </th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1022,21 +1055,21 @@ export default function AdminEmailPage() {
                           preview.sample.map((row) => (
                             <tr
                               key={row.email}
-                              className="border-t border-white/5"
+                              className="border-t border-white/[0.05]"
                             >
-                              <td className="px-3 py-2 text-white">
+                              <td className="px-3.5 py-2.5 text-white">
                                 {row.email}
                               </td>
-                              <td className="px-3 py-2 text-gray-400">
+                              <td className="px-3.5 py-2.5 text-slate-400">
                                 {row.name ?? "—"}
                               </td>
-                              <td className="px-3 py-2 text-gray-400">
+                              <td className="px-3.5 py-2.5 text-slate-400">
                                 {row.department}
                               </td>
-                              <td className="px-3 py-2 text-gray-400">
+                              <td className="px-3.5 py-2.5 text-slate-400">
                                 {row.team ?? "—"}
                               </td>
-                              <td className="px-3 py-2 text-gray-500">
+                              <td className="px-3.5 py-2.5 text-slate-500">
                                 {row.sources.join(", ")}
                               </td>
                             </tr>
@@ -1045,7 +1078,7 @@ export default function AdminEmailPage() {
                           <tr>
                             <td
                               colSpan={5}
-                              className="px-3 py-6 text-center text-gray-500"
+                              className="px-3.5 py-6 text-center text-slate-500"
                             >
                               {loadingPreview
                                 ? "Loading sample..."
@@ -1060,21 +1093,21 @@ export default function AdminEmailPage() {
 
                 {/* Charts */}
                 <div className="space-y-6">
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+                  <div className="rounded-2xl border border-white/[0.07] bg-[#0b1222]/95 p-5">
                     <h2 className="mb-1 text-sm font-semibold text-white">
                       Email domains
                     </h2>
-                    <p className="mb-3 text-[11px] text-gray-500">
+                    <p className="mb-3 text-[11px] text-slate-500">
                       All contacts, top 8
                     </p>
                     <Bars rows={topDomains} emptyText="No domain data yet" />
                   </div>
 
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+                  <div className="rounded-2xl border border-white/[0.07] bg-[#0b1222]/95 p-5">
                     <h2 className="mb-1 text-sm font-semibold text-white">
                       Departments
                     </h2>
-                    <p className="mb-3 text-[11px] text-gray-500">
+                    <p className="mb-3 text-[11px] text-slate-500">
                       All contacts
                     </p>
                     <Bars
@@ -1090,8 +1123,8 @@ export default function AdminEmailPage() {
           {/* ========== STEP 2: COMPOSE ========== */}
           {step === 2 && (
             <div className="space-y-6">
-              <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
-                <p className="mb-4 text-sm text-gray-400">
+              <div className="rounded-2xl border border-white/[0.07] bg-[#0b1222]/95 p-5 sm:p-6">
+                <p className="mb-4 text-sm text-slate-400">
                   Sending to{" "}
                   <span className="font-semibold text-white">
                     {count} recipient{count === 1 ? "" : "s"}
@@ -1101,7 +1134,7 @@ export default function AdminEmailPage() {
 
                 <label
                   htmlFor="email-subject"
-                  className="mb-2 block text-xs font-medium tracking-wide text-gray-400 uppercase"
+                  className="mb-2 block text-[11px] font-semibold tracking-[0.12em] text-slate-400 uppercase"
                 >
                   Subject
                 </label>
@@ -1120,17 +1153,17 @@ export default function AdminEmailPage() {
                   className={`mt-1 text-[11px] ${
                     subject.trim().length > 0 && !subjectValid
                       ? "text-red-400"
-                      : "text-gray-500"
+                      : "text-slate-500"
                   }`}
                 >
                   {subject.trim().length}/150 characters (min 3).
                 </p>
 
                 <div className="mt-4 mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-medium tracking-wide text-gray-400 uppercase">
+                  <span className="text-[11px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
                     Body
                   </span>
-                  <span className="text-[11px] text-gray-500">
+                  <span className="text-[11px] text-slate-500">
                     Merge tags fill in each recipient&apos;s details.
                   </span>
                 </div>
@@ -1139,7 +1172,7 @@ export default function AdminEmailPage() {
                   className={`mt-1 text-[11px] ${
                     html.length > 0 && !bodyValid
                       ? "text-red-400"
-                      : "text-gray-500"
+                      : "text-slate-500"
                   }`}
                 >
                   Body text: {plainTextLength(html)} characters (min 10).
@@ -1150,7 +1183,7 @@ export default function AdminEmailPage() {
                     type="button"
                     disabled={!composeValid || testState === "sending"}
                     onClick={() => void handleSendTest()}
-                    className="inline-flex items-center gap-2 rounded-xl border border-blue-500/40 bg-blue-600/15 px-4 py-2 text-sm font-medium text-blue-300 transition-colors hover:bg-blue-600/30 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex items-center gap-2 rounded-xl border border-blue-500/30 bg-blue-600/15 px-4 py-2 text-xs font-semibold text-blue-300 transition-colors hover:bg-blue-600/25 disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm"
                   >
                     <Send className="h-4 w-4" />
                     {testState === "sending"
@@ -1160,7 +1193,9 @@ export default function AdminEmailPage() {
                   {testMessage && (
                     <p
                       className={`text-xs ${
-                        testState === "sent" ? "text-green-400" : "text-red-400"
+                        testState === "sent"
+                          ? "text-emerald-400"
+                          : "text-red-400"
                       }`}
                     >
                       {testMessage}
@@ -1170,11 +1205,11 @@ export default function AdminEmailPage() {
               </div>
 
               {/* Preview */}
-              <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+              <div className="rounded-2xl border border-white/[0.07] bg-[#0b1222]/95 p-5 sm:p-6">
                 <h2 className="mb-1 text-sm font-semibold text-white">
                   Preview
                 </h2>
-                <p className="mb-3 text-[11px] text-gray-500">
+                <p className="mb-3 text-[11px] text-slate-500">
                   {sample
                     ? `Merge tags are filled with ${sample.email} for this preview.`
                     : "No sample recipient. Tags show placeholder values."}
@@ -1187,7 +1222,7 @@ export default function AdminEmailPage() {
                     <div
                       className="prose max-w-none text-sm"
                       dangerouslySetInnerHTML={{
-                        __html: fillPreview(html, sample),
+                        __html: DOMPurify.sanitize(fillPreview(html, sample)),
                       }}
                     />
                   ) : (
@@ -1202,7 +1237,7 @@ export default function AdminEmailPage() {
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#0b1222] px-4 py-2 text-xs font-medium text-slate-300 transition-colors hover:border-white/20 hover:text-white sm:text-sm"
                 >
                   <ArrowLeft className="h-4 w-4" />
                   Back to Audience
@@ -1211,7 +1246,7 @@ export default function AdminEmailPage() {
                   type="button"
                   disabled={!composeValid}
                   onClick={() => setStep(3)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-blue-600/20 transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm"
                 >
                   Next: Review
                   <ArrowRight className="h-4 w-4" />
@@ -1224,47 +1259,47 @@ export default function AdminEmailPage() {
           {step === 3 && (
             <div className="space-y-6">
               {/* Review card */}
-              <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
-                <h2 className="text-lg font-semibold text-white">Review</h2>
+              <div className="rounded-2xl border border-white/[0.07] bg-[#0b1222]/95 p-5 sm:p-6">
+                <h2 className="text-lg font-bold text-white">Review</h2>
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <p className="text-xs tracking-wide text-gray-400 uppercase">
+                  <div className="rounded-xl border border-white/[0.06] bg-[#070d1b] p-4">
+                    <p className="text-[11px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
                       Recipients
                     </p>
                     <p className="mt-1 text-2xl font-bold text-white">
                       {count}
                     </p>
                     {preview && preview.skipped.length > 0 && (
-                      <p className="mt-1 text-xs text-gray-500">
+                      <p className="mt-1 text-xs text-slate-500">
                         Skipped invalid emails: {preview.skipped.length}
                       </p>
                     )}
                   </div>
-                  <div>
-                    <p className="text-xs tracking-wide text-gray-400 uppercase">
+                  <div className="rounded-xl border border-white/[0.06] bg-[#070d1b] p-4">
+                    <p className="text-[11px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
                       Subject
                     </p>
-                    <p className="mt-1 text-sm break-words text-white">
+                    <p className="mt-1 text-sm font-medium break-words text-white">
                       {subject.trim()}
                     </p>
                   </div>
                 </div>
 
                 <div className="mt-4">
-                  <p className="mb-2 text-xs tracking-wide text-gray-400 uppercase">
+                  <p className="mb-2 text-[11px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
                     Body preview
                   </p>
                   <div className="max-h-72 overflow-y-auto rounded-xl border border-white/10 bg-white p-4 text-black">
                     <div
                       className="prose max-w-none text-sm"
                       dangerouslySetInnerHTML={{
-                        __html: fillPreview(html, sample),
+                        __html: DOMPurify.sanitize(fillPreview(html, sample)),
                       }}
                     />
                   </div>
                 </div>
 
-                <div className="mt-5 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
+                <div className="mt-5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
                   <p className="text-sm text-amber-200">
                     This sends a real email to {count} recipient
                     {count === 1 ? "" : "s"}. Type the number of recipients to
@@ -1273,7 +1308,7 @@ export default function AdminEmailPage() {
                   <div className="mt-3 flex flex-wrap items-center gap-3">
                     <input
                       aria-label="Type recipient count to confirm"
-                      className="w-40 rounded-xl border border-white/10 bg-[#0f172a] px-3 py-2 text-sm text-white outline-none placeholder:text-gray-500 focus:border-blue-500"
+                      className="w-40 rounded-xl border border-white/[0.08] bg-[#070d1b] px-3.5 py-2 text-sm text-white outline-none placeholder:text-slate-500 focus:border-blue-500/60"
                       placeholder={String(count)}
                       value={confirmText}
                       onChange={(e) => {
@@ -1290,7 +1325,7 @@ export default function AdminEmailPage() {
                         confirmText.trim() !== String(count)
                       }
                       onClick={() => void handleSendCampaign()}
-                      className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-blue-600/20 transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm"
                     >
                       <Send className="h-4 w-4" />
                       {sending ? "Starting..." : "Send campaign"}
@@ -1304,7 +1339,7 @@ export default function AdminEmailPage() {
                 <button
                   type="button"
                   onClick={() => setStep(2)}
-                  className="mt-5 inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+                  className="mt-5 inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#070d1b] px-4 py-2 text-xs font-medium text-slate-300 transition-colors hover:border-white/20 hover:text-white sm:text-sm"
                 >
                   <ArrowLeft className="h-4 w-4" />
                   Back to Compose
@@ -1313,13 +1348,13 @@ export default function AdminEmailPage() {
 
               {/* Selected campaign progress */}
               {detail && (
-                <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+                <div className="rounded-2xl border border-white/[0.07] bg-[#0b1222]/95 p-5 sm:p-6">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h2 className="text-sm font-semibold text-white">
                         Campaign progress
                       </h2>
-                      <p className="mt-1 text-xs break-words text-gray-400">
+                      <p className="mt-1 text-xs break-words text-slate-400">
                         {detail.subject}
                       </p>
                     </div>
@@ -1330,7 +1365,7 @@ export default function AdminEmailPage() {
                           type="button"
                           disabled={actionBusy !== null}
                           onClick={() => void handleCancel(detail.id)}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-xs text-red-300 transition-colors hover:bg-red-500/20 disabled:opacity-40"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/15 px-3 py-1.5 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/25 disabled:opacity-40"
                         >
                           <XCircle className="h-3.5 w-3.5" />
                           {actionBusy === "cancel" ? "Cancelling..." : "Cancel"}
@@ -1343,7 +1378,7 @@ export default function AdminEmailPage() {
                             type="button"
                             disabled={actionBusy !== null}
                             onClick={() => void handleRetry(detail.id)}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-blue-500/40 bg-blue-600/15 px-3 py-1.5 text-xs text-blue-300 transition-colors hover:bg-blue-600/30 disabled:opacity-40"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-blue-500/30 bg-blue-600/15 px-3 py-1.5 text-xs font-medium text-blue-300 transition-colors hover:bg-blue-600/25 disabled:opacity-40"
                           >
                             <RotateCcw className="h-3.5 w-3.5" />
                             {actionBusy === "retry"
@@ -1361,7 +1396,7 @@ export default function AdminEmailPage() {
                   )}
 
                   <div className="mt-4">
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#070d1b]">
                       <div
                         className={`h-2 rounded-full transition-all ${
                           detail.status === "FAILED"
@@ -1386,12 +1421,12 @@ export default function AdminEmailPage() {
                         }}
                       />
                     </div>
-                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-400">
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400">
                       <span>
                         Processed: {detail.sentCount + detail.failedCount} /{" "}
                         {detail.total}
                       </span>
-                      <span className="text-green-400">
+                      <span className="text-emerald-400">
                         Sent: {detail.sentCount}
                       </span>
                       <span className="text-red-400">
@@ -1403,27 +1438,31 @@ export default function AdminEmailPage() {
 
                   {detail.failed.length > 0 && (
                     <div className="mt-4">
-                      <p className="mb-2 text-xs tracking-wide text-gray-400 uppercase">
+                      <p className="mb-2 text-[11px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
                         Failed addresses
                       </p>
-                      <div className="max-h-48 overflow-y-auto rounded-xl border border-white/10">
+                      <div className="max-h-48 overflow-y-auto rounded-xl border border-white/[0.08] bg-[#070d1b]">
                         <table className="w-full text-left text-xs">
-                          <thead className="bg-white/5 text-gray-400">
+                          <thead className="border-b border-white/[0.07] bg-white/[0.03] text-slate-400">
                             <tr>
-                              <th className="px-3 py-2 font-medium">Email</th>
-                              <th className="px-3 py-2 font-medium">Error</th>
+                              <th className="px-3.5 py-2 font-semibold">
+                                Email
+                              </th>
+                              <th className="px-3.5 py-2 font-semibold">
+                                Error
+                              </th>
                             </tr>
                           </thead>
                           <tbody>
                             {detail.failed.map((row) => (
                               <tr
                                 key={row.email}
-                                className="border-t border-white/5"
+                                className="border-t border-white/[0.05]"
                               >
-                                <td className="px-3 py-2 text-white">
+                                <td className="px-3.5 py-2 text-white">
                                   {row.email}
                                 </td>
-                                <td className="px-3 py-2 text-gray-400">
+                                <td className="px-3.5 py-2 text-slate-400">
                                   {row.error ?? "—"}
                                 </td>
                               </tr>
@@ -1437,7 +1476,7 @@ export default function AdminEmailPage() {
               )}
 
               {/* Campaign table */}
-              <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+              <div className="rounded-2xl border border-white/[0.07] bg-[#0b1222]/95 p-5 sm:p-6">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                   <h2 className="text-sm font-semibold text-white">
                     All campaigns
@@ -1448,22 +1487,34 @@ export default function AdminEmailPage() {
                       void loadCampaigns();
                       if (selectedId) void loadDetail(selectedId);
                     }}
-                    className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+                    className="inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#070d1b] px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-white/20 hover:text-white"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
                     Refresh
                   </button>
                 </div>
-                <div className="overflow-x-auto rounded-xl border border-white/10">
+                <div className="overflow-x-auto rounded-xl border border-white/[0.08] bg-[#070d1b]">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-white/5 text-gray-400">
+                    <thead className="border-b border-white/[0.07] bg-white/[0.03] text-slate-400">
                       <tr>
-                        <th className="px-3 py-2 font-medium">Subject</th>
-                        <th className="px-3 py-2 font-medium">Status</th>
-                        <th className="px-3 py-2 font-medium">Progress</th>
-                        <th className="px-3 py-2 font-medium">Failed</th>
-                        <th className="px-3 py-2 font-medium">Created</th>
-                        <th className="px-3 py-2 font-medium">Actions</th>
+                        <th className="px-3.5 py-2.5 text-[10px] font-semibold tracking-wider uppercase">
+                          Subject
+                        </th>
+                        <th className="px-3.5 py-2.5 text-[10px] font-semibold tracking-wider uppercase">
+                          Status
+                        </th>
+                        <th className="px-3.5 py-2.5 text-[10px] font-semibold tracking-wider uppercase">
+                          Progress
+                        </th>
+                        <th className="px-3.5 py-2.5 text-[10px] font-semibold tracking-wider uppercase">
+                          Failed
+                        </th>
+                        <th className="px-3.5 py-2.5 text-[10px] font-semibold tracking-wider uppercase">
+                          Created
+                        </th>
+                        <th className="px-3.5 py-2.5 text-[10px] font-semibold tracking-wider uppercase">
+                          Actions
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1471,7 +1522,7 @@ export default function AdminEmailPage() {
                         <tr>
                           <td
                             colSpan={6}
-                            className="px-3 py-6 text-center text-gray-500"
+                            className="px-3.5 py-6 text-center text-slate-500"
                           >
                             {campaignsLoading
                               ? "Loading campaigns..."
@@ -1495,15 +1546,15 @@ export default function AdminEmailPage() {
                           return (
                             <tr
                               key={campaign.id}
-                              className={`border-t border-white/5 ${isSelected ? "bg-blue-600/10" : ""}`}
+                              className={`border-t border-white/[0.05] transition-colors ${isSelected ? "bg-blue-600/10" : "hover:bg-white/[0.02]"}`}
                             >
-                              <td className="max-w-[240px] truncate px-3 py-2 text-white">
+                              <td className="max-w-[240px] truncate px-3.5 py-2.5 font-medium text-white">
                                 {campaign.subject}
                               </td>
-                              <td className="px-3 py-2">
+                              <td className="px-3.5 py-2.5">
                                 <StatusBadge status={campaign.status} />
                               </td>
-                              <td className="px-3 py-2">
+                              <td className="px-3.5 py-2.5">
                                 <div className="flex items-center gap-2">
                                   <div className="h-1.5 w-24 overflow-hidden rounded-full bg-white/10">
                                     <div
@@ -1511,18 +1562,18 @@ export default function AdminEmailPage() {
                                       style={{ width: `${percent}%` }}
                                     />
                                   </div>
-                                  <span className="whitespace-nowrap text-gray-400">
+                                  <span className="whitespace-nowrap text-slate-400">
                                     {processed}/{campaign.total}
                                   </span>
                                 </div>
                               </td>
-                              <td className="px-3 py-2 text-red-400">
+                              <td className="px-3.5 py-2.5 text-red-400">
                                 {campaign.failedCount}
                               </td>
-                              <td className="px-3 py-2 whitespace-nowrap text-gray-500">
+                              <td className="px-3.5 py-2.5 whitespace-nowrap text-slate-500">
                                 {new Date(campaign.createdAt).toLocaleString()}
                               </td>
-                              <td className="px-3 py-2">
+                              <td className="px-3.5 py-2.5">
                                 <div className="flex flex-wrap items-center gap-1.5">
                                   <button
                                     type="button"
@@ -1531,7 +1582,7 @@ export default function AdminEmailPage() {
                                       setActionMessage(null);
                                       void loadDetail(campaign.id);
                                     }}
-                                    className="rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[11px] text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+                                    className="rounded-lg border border-white/[0.08] bg-[#0b1222] px-2.5 py-1 text-[11px] font-medium text-slate-300 transition-colors hover:border-white/20 hover:text-white"
                                   >
                                     View
                                   </button>
@@ -1543,7 +1594,7 @@ export default function AdminEmailPage() {
                                         setSelectedId(campaign.id);
                                         void handleCancel(campaign.id);
                                       }}
-                                      className="rounded-lg border border-red-500/40 bg-red-500/10 px-2 py-1 text-[11px] text-red-300 transition-colors hover:bg-red-500/20 disabled:opacity-40"
+                                      className="rounded-lg border border-red-500/30 bg-red-500/15 px-2.5 py-1 text-[11px] font-medium text-red-300 transition-colors hover:bg-red-500/25 disabled:opacity-40"
                                     >
                                       Cancel
                                     </button>
@@ -1558,7 +1609,7 @@ export default function AdminEmailPage() {
                                           setSelectedId(campaign.id);
                                           void handleRetry(campaign.id);
                                         }}
-                                        className="rounded-lg border border-blue-500/40 bg-blue-600/15 px-2 py-1 text-[11px] text-blue-300 transition-colors hover:bg-blue-600/30 disabled:opacity-40"
+                                        className="rounded-lg border border-blue-500/30 bg-blue-600/15 px-2.5 py-1 text-[11px] font-medium text-blue-300 transition-colors hover:bg-blue-600/25 disabled:opacity-40"
                                       >
                                         Retry
                                       </button>

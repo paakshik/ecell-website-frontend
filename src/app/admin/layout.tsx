@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import AdminNavigation from "./AdminNavigation";
+import { cookies } from "next/headers";
+import AdminShell from "./AdminShell";
 import AdminGuard from "./AdminGuard";
 
 export const metadata: Metadata = {
@@ -8,15 +9,17 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function AdminLayout({
+export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const cookieStore = await cookies();
+  const initialCollapsed = cookieStore.get("adminNavCollapsed")?.value === "1";
+
   return (
     <AdminGuard>
-      <AdminNavigation />
-      {children}
+      <AdminShell initialCollapsed={initialCollapsed}>{children}</AdminShell>
     </AdminGuard>
   );
 }

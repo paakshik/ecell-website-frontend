@@ -14,8 +14,20 @@ const adminApi = axios.create({
   withCredentials: true,
 });
 
-// Add token to every request
+/** True only for URLs that point to our own backend. */
+function isBackendUrl(url?: string): boolean {
+  if (!url) return false;
+  if (url.startsWith("/")) return true;
+  try {
+    return new URL(url, backendUrl).origin === new URL(backendUrl).origin;
+  } catch {
+    return false;
+  }
+}
+
+// Add token to backend requests only
 adminApi.interceptors.request.use((config) => {
+  if (!isBackendUrl(config.url)) return config;
   const token = getAccessToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -27,10 +39,13 @@ adminApi.interceptors.request.use((config) => {
 adminApi.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const originalRequest = error.config;
+    const originalRequest = error?.config;
 
     if (
-      error.response?.status === 401 &&
+      error?.response?.status === 401 &&
+      originalRequest &&
+      typeof originalRequest.url === "string" &&
+      isBackendUrl(originalRequest.url) &&
       !originalRequest._retry &&
       !originalRequest.url.includes("/auth/login") &&
       !originalRequest.url.includes("/auth/refresh")
@@ -43,6 +58,7 @@ adminApi.interceptors.response.use(
 
         setAccessToken(newAccessToken);
 
+        originalRequest.headers = originalRequest.headers ?? {};
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
 
         return adminApi(originalRequest);

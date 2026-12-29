@@ -414,7 +414,7 @@
   .admin-main {
     margin-left: 16rem;
   }
-  body.admin-nav-collapsed .admin-main {
+  .admin-nav-collapsed .admin-main {
     margin-left: 5rem;
   }
 }
@@ -423,7 +423,22 @@
   .admin-main {
     margin-left: 18rem;
   }
-  body.admin-nav-collapsed .admin-main {
+  .admin-nav-collapsed .admin-main {
     margin-left: 5rem;
   }
+}
+
+.admin-canvas {
+  background-color: #050914;
+  background-image:
+    radial-gradient(
+      ellipse 65% 45% at 55% 0%,
+      rgba(37, 99, 235, 0.14),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 50% 40% at 85% 90%,
+      rgba(37, 99, 235, 0.08),
+      transparent 70%
+    );
 }
