@@ -19,7 +19,6 @@ import {
   UsersRound,
   Video,
   X,
-  Zap,
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -273,9 +272,7 @@ export default function AdminNavigation({
             className="flex min-w-0 items-center gap-3"
             title="E-Cell NITS Admin Console"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-blue-600">
-              <Zap size={17} />
-            </div>
+            <img src="/ecelllogo.png" alt="E-Cell logo" className="h-9 w-9 shrink-0 object-contain brightness-0" />
             {!collapsed && (
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold tracking-wide text-slate-900">
@@ -411,9 +408,7 @@ export default function AdminNavigation({
       <div className="fixed top-0 right-0 left-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md lg:hidden">
         <div className="flex items-center justify-between px-4 py-3 sm:px-6">
           <Link href="/admin" className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-blue-100 bg-blue-50 text-blue-600">
-              <Zap size={16} />
-            </div>
+            <img src="/ecelllogo.png" alt="E-Cell logo" className="h-8 w-8 shrink-0 object-contain brightness-0" />
             <div>
               <p className="text-sm font-bold tracking-wide text-slate-900">
                 E-CELL NITS

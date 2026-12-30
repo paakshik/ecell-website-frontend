@@ -33,7 +33,7 @@ export default function AdminLoader({
               alt="E-Cell NIT Silchar logo"
               width={32}
               height={32}
-              className="h-8 w-8 object-contain"
+              className="h-8 w-8 object-contain brightness-0"
               priority
             />
             <span className="font-sans text-sm font-semibold tracking-tight text-slate-900">
@@ -64,7 +64,7 @@ export default function AdminLoader({
         alt="E-Cell NIT Silchar logo"
         width={32}
         height={32}
-        className="h-8 w-8 object-contain"
+        className="h-8 w-8 object-contain brightness-0"
       />
       <span
         aria-hidden="true"
