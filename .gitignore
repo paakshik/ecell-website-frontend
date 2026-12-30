@@ -64,3 +64,6 @@ READMEJuganta.md
 # clerk configuration (can include secrets)
 /.clerk/
 /Docs/
+
+# pnpm is the package manager for this repo
+package-lock.json

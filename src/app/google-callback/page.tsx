@@ -2,10 +2,34 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-floating-promises */
 
 import { Suspense, useEffect, useRef } from "react";
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import api from "@/lib/axios";
 import { useAuth } from "@/context/AuthContext";
 import toast from "react-hot-toast";
+
+function CallbackLoader({ label }: { label: string }) {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#020617] px-4 text-white">
+      <div className="flex flex-col items-center gap-4 text-center">
+        <Image
+          src="/ecelllogo.png"
+          alt="E-Cell NIT Silchar logo"
+          width={64}
+          height={64}
+          className="h-16 w-16 object-contain"
+          priority
+        />
+        <div
+          role="status"
+          aria-label="Loading"
+          className="h-10 w-10 animate-spin rounded-full border-2 border-white/30 border-t-white"
+        />
+        <p className="font-sans text-sm text-gray-400">{label}</p>
+      </div>
+    </div>
+  );
+}
 
 function GoogleCallbackInner() {
   const router = useRouter();
@@ -20,8 +44,6 @@ function GoogleCallbackInner() {
     hasRun.current = true;
 
     const code = params.get("code");
-
-    console.log("Google code:", code);
 
     if (!code) {
       toast.error("Google login failed (no code)");
@@ -61,28 +83,12 @@ function GoogleCallbackInner() {
     sendCode();
   }, [params, router, login]);
 
-  return (
-    <div className="flex min-h-screen items-center justify-center text-white">
-      <div className="flex flex-col items-center gap-4">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-        <p className="text-sm text-gray-400">Signing you in with Google...</p>
-      </div>
-    </div>
-  );
+  return <CallbackLoader label="Signing you in with Google..." />;
 }
 
 export default function GoogleCallback() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center text-white">
-          <div className="flex flex-col items-center gap-4">
-            <div className="h-10 w-10 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-            <p className="text-sm text-gray-400">Loading...</p>
-          </div>
-        </div>
-      }
-    >
+    <Suspense fallback={<CallbackLoader label="Loading..." />}>
       <GoogleCallbackInner />
     </Suspense>
   );

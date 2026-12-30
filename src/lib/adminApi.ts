@@ -4,7 +4,12 @@
 "use client";
 
 import axios from "axios";
-import { getAccessToken, setAccessToken } from "./token";
+import { getAccessToken } from "./token";
+import {
+  handleAuthFailure,
+  handleForbidden,
+  refreshAccessToken,
+} from "./refresh";
 
 // Backend root URL (requests include their own /api prefix).
 const backendUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
@@ -35,7 +40,7 @@ adminApi.interceptors.request.use((config) => {
   return config;
 });
 
-// Handle 401 errors - try to refresh token once
+// Handle 401 - try to refresh once (shared with axios.ts) and 403 globally.
 adminApi.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -52,21 +57,17 @@ adminApi.interceptors.response.use(
     ) {
       originalRequest._retry = true;
 
-      try {
-        const res = await adminApi.post("/api/auth/refresh");
-        const newAccessToken = res.data.data.accessToken;
-
-        setAccessToken(newAccessToken);
-
+      const newAccessToken = await refreshAccessToken();
+      if (newAccessToken) {
         originalRequest.headers = originalRequest.headers ?? {};
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-
         return adminApi(originalRequest);
-      } catch {
-        console.log("Refresh failed");
       }
+
+      handleAuthFailure();
     }
 
+    handleForbidden(error);
     return Promise.reject(error);
   },
 );

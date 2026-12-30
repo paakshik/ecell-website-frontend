@@ -1,11 +1,35 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument */
 "use client";
 
-import { useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef } from "react";
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import toast from "react-hot-toast";
-import { Suspense } from "react";
+
+function CallbackLoader({ label, hint }: { label: string; hint?: string }) {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#020617] px-4">
+      <div className="text-center">
+        <Image
+          src="/ecelllogo.png"
+          alt="E-Cell NIT Silchar logo"
+          width={64}
+          height={64}
+          className="mx-auto mb-6 h-16 w-16 object-contain"
+          priority
+        />
+        <div
+          role="status"
+          aria-label="Loading"
+          className="mx-auto mb-5 h-10 w-10 animate-spin rounded-full border-4 border-blue-500/30 border-t-blue-500"
+        />
+        <p className="font-sans text-lg font-semibold text-white">{label}</p>
+        {hint && <p className="mt-2 text-sm text-gray-500">{hint}</p>}
+      </div>
+    </div>
+  );
+}
 
 function GoogleCallbackInner() {
   const router = useRouter();
@@ -44,27 +68,13 @@ function GoogleCallbackInner() {
   }, [searchParams, login, router]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#020617]">
-      <div className="text-center">
-        <div className="mx-auto mb-6 h-12 w-12 animate-spin rounded-full border-4 border-blue-500/30 border-t-blue-500" />
-        <p className="text-lg font-semibold text-white">
-          Signing you in with Google...
-        </p>
-        <p className="mt-2 text-sm text-gray-500">Please wait</p>
-      </div>
-    </div>
+    <CallbackLoader label="Signing you in with Google..." hint="Please wait" />
   );
 }
 
 export default function GoogleCallbackPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#020617]">
-          <div className="h-12 w-12 animate-spin rounded-full border-4 border-blue-500/30 border-t-blue-500" />
-        </div>
-      }
-    >
+    <Suspense fallback={<CallbackLoader label="Loading..." />}>
       <GoogleCallbackInner />
     </Suspense>
   );

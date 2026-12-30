@@ -37,20 +37,6 @@ The admin panel lives under `/admin` and is restricted to `ADMIN` and `SUPERADMI
 - Collapsible sidebar with cookie-persisted state.
 - Mobile responsive navigation with hamburger menu.
 
-### Recent upgrades
-
-- Admin route matching and token handling use the backend API only.
-- Refresh-token guards prevent duplicate refresh calls.
-- Email preview is sanitized with DOMPurify.
-- Before sending a campaign, the preview recipient count is re-checked.
-- CSV downloads use a shared helper with formula-injection protection.
-- Role changes clear team fields in the UI.
-- Team page uses a confirm dialog for destructive actions.
-- Sidebar state is stored in a cookie.
-- New webinars default to `DRAFT`.
-- The department field was removed from the signup form.
-- Admin pages redesigned with a dark theme, badges, and responsive layout.
-
 ## Environment
 
-- `NEXT_PUBLIC_API_URL` — backend base URL (default `http://localhost:4000`).
+- `NEXT_PUBLIC_API_URL` — backend base URL (default `http://localhost:4100`).

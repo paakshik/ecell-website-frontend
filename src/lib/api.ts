@@ -1,5 +1,11 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call, @typescript-eslint/prefer-promise-reject-errors */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument, @typescript-eslint/prefer-promise-reject-errors */
 import axios from "axios";
+import { getAccessToken } from "./token";
+import {
+  handleAuthFailure,
+  handleForbidden,
+  refreshAccessToken,
+} from "./refresh";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
@@ -11,85 +17,61 @@ const api = axios.create({
   },
 });
 
-// Request interceptor — attach access token
+/** True only for URLs that point to our own backend. */
+function isBackendUrl(url?: string): boolean {
+  if (!url) return false;
+  if (url.startsWith("/")) return true;
+  try {
+    return new URL(url, API_URL).origin === new URL(API_URL).origin;
+  } catch {
+    return false;
+  }
+}
+
+// Request interceptor — attach access token to our backend only
 api.interceptors.request.use(
   (config) => {
-    if (typeof window !== "undefined") {
-      const token = localStorage.getItem("accessToken");
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
+    if (!isBackendUrl(config.url)) return config;
+    const token = getAccessToken();
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
   },
   (error) => Promise.reject(error),
 );
 
-// Response interceptor — handle 401 with token refresh
-let isRefreshing = false;
-let failedQueue: Array<{
-  resolve: (value: unknown) => void;
-  reject: (reason?: unknown) => void;
-}> = [];
-
-const processQueue = (error: unknown) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve(undefined);
-    }
-  });
-  failedQueue = [];
-};
-
+// Response interceptor — handle 401 with the shared token refresh and 403 globally
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const originalRequest = error.config;
+    const originalRequest = error?.config;
+    const url: unknown = originalRequest?.url;
 
     if (
-      error.response?.status === 401 &&
+      error?.response?.status === 401 &&
+      originalRequest &&
+      typeof url === "string" &&
+      isBackendUrl(url) &&
       !originalRequest._retry &&
-      !originalRequest.url?.includes("/api/auth/refresh") &&
-      !originalRequest.url?.includes("/api/auth/login")
+      !url.includes("/auth/refresh") &&
+      !url.includes("/auth/login")
     ) {
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        }).then(() => api(originalRequest));
-      }
-
       originalRequest._retry = true;
-      isRefreshing = true;
 
-      try {
-        const { data } = await axios.post(
-          `${API_URL}/api/auth/refresh`,
-          {},
-          { withCredentials: true },
-        );
-
-        const newToken = data.data?.accessToken;
-        if (newToken && typeof window !== "undefined") {
-          localStorage.setItem("accessToken", newToken);
-        }
-
-        processQueue(null);
+      const newToken = await refreshAccessToken();
+      if (newToken) {
+        originalRequest.headers = originalRequest.headers ?? {};
+        originalRequest.headers.Authorization = `Bearer ${newToken}`;
         return api(originalRequest);
-      } catch (refreshError) {
-        processQueue(refreshError);
-        if (typeof window !== "undefined") {
-          localStorage.removeItem("accessToken");
-          localStorage.removeItem("user");
-          window.location.href = "/login";
-        }
-        return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
       }
+
+      handleAuthFailure();
+    } else if (error?.response?.status === 401) {
+      handleAuthFailure();
     }
 
+    handleForbidden(error);
     return Promise.reject(error);
   },
 );

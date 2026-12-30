@@ -3,6 +3,7 @@
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 
 const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -32,11 +33,13 @@ const Navbar = () => {
         {/* Logo */}
         <motion.div whileHover={{ scale: 1.05 }}>
           <Link href="/EMINENCE" className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-[hsl(195_100%_50%)]">
-              <span className="eminence-font-display text-sm font-bold text-[hsl(195_100%_50%)]">
-                E
-              </span>
-            </div>
+            <Image
+              src="/ecelllogo.png"
+              alt="E-Cell NIT Silchar logo"
+              width={40}
+              height={40}
+              className="h-10 w-10 object-contain"
+            />
             <span className="eminence-font-display hidden text-xl font-bold text-[hsl(40_20%_95%)] sm:block">
               EMINENCE
             </span>

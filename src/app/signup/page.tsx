@@ -22,6 +22,12 @@ import GoogleButton from "@/components/Auth/GoogleButton";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/axios";
 import axios from "axios";
+import {
+  emailSchema,
+  firstZodError,
+  otpSchema,
+  signupDetailsSchema,
+} from "@/lib/validation";
 
 type Step = "details" | "otp";
 
@@ -43,6 +49,10 @@ export default function SignUpPage() {
 
   const handleEmailBlur = async () => {
     if (!email) return;
+    if (!emailSchema.safeParse(email).success) {
+      setEmailError("Enter a valid email address");
+      return;
+    }
     setEmailChecking(true);
 
     try {
@@ -64,14 +74,20 @@ export default function SignUpPage() {
 
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password !== confirmPassword) {
-      toast.error("Passwords do not match");
+    const parsed = signupDetailsSchema.safeParse({
+      name: fullName,
+      email,
+      password,
+      confirmPassword,
+    });
+    if (!parsed.success) {
+      toast.error(firstZodError(parsed.error));
       return;
     }
     setIsLoading(true);
     try {
       await api.post("/auth/send-otp", {
-        email: email.trim().toLowerCase(),
+        email: parsed.data.email,
       });
       toast.success("OTP sent to your email");
       setStep("otp");
@@ -91,13 +107,18 @@ export default function SignUpPage() {
 
   const handleVerifyAndRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    const parsedOtp = otpSchema.safeParse(otp);
+    if (!parsedOtp.success) {
+      toast.error(firstZodError(parsedOtp.error));
+      return;
+    }
     setIsLoading(true);
     try {
       const res = await api.post("/auth/register", {
-        name: fullName,
+        name: fullName.trim(),
         email: email.trim().toLowerCase(),
         password,
-        otp,
+        otp: parsedOtp.data,
       });
 
       const { accessToken, user } = res.data.data;

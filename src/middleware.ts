@@ -14,9 +14,10 @@ function matchesRoute(pathname: string, route: string) {
 }
 
 export function middleware(request: NextRequest) {
-  const token =
-    request.cookies.get("accessToken")?.value ??
-    request.cookies.get("token")?.value;
+  // The real access token is in memory (not in a cookie). These cookies are
+  // routing hints only. The page guards and the API check the real session.
+  const hasSession = request.cookies.get("ecell_session")?.value === "1";
+  const role = request.cookies.get("ecell_role")?.value ?? "";
 
   const { pathname } = request.nextUrl;
 
@@ -24,15 +25,28 @@ export function middleware(request: NextRequest) {
     matchesRoute(pathname, route),
   );
   const isAuthRoute = authRoutes.some((route) => matchesRoute(pathname, route));
+  const isAdminRoute = matchesRoute(pathname, "/admin");
 
-  // Not logged in → redirect away from protected pages
-  if (!token && isProtected) {
+  // No marker → send protected pages to login. Client guards verify the session.
+  if (!hasSession && isProtected) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
-  // Already logged in → redirect away from auth pages
-  if (token && isAuthRoute) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+  // Marker present → keep logged-in users away from login pages.
+  if (hasSession && isAuthRoute) {
+    const target = role === "ADMIN" ? "/admin/team" : "/dashboard";
+    return NextResponse.redirect(new URL(target, request.url));
+  }
+
+  if (hasSession && isAdminRoute && role !== "") {
+    // A signup user or another role cannot open admin pages.
+    if (role !== "ADMIN" && role !== "SUPERADMIN") {
+      return NextResponse.redirect(new URL("/dashboard", request.url));
+    }
+    // ADMIN may only open the Team page.
+    if (role === "ADMIN" && !matchesRoute(pathname, "/admin/team")) {
+      return NextResponse.redirect(new URL("/admin/team", request.url));
+    }
   }
 
   return NextResponse.next();

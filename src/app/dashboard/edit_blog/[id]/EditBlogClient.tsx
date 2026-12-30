@@ -8,6 +8,7 @@ import Navbar from "@/components/Landing/Navbar";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/axios";
 import apiBase from "@/lib/api";
+import { blogFormSchema, firstZodError } from "@/lib/validation";
 import dynamic from "next/dynamic";
 import { Eye, Edit3, Loader2 } from "lucide-react";
 import { sanitizeBlogHtml } from "@/lib/sanitize-blog-html";
@@ -175,16 +176,14 @@ export default function EditBlogClient({ blogId }: { blogId: string }) {
   };
 
   const handleSave = async () => {
-    if (!title.trim()) {
-      toast.error("Please enter a blog title");
-      return;
-    }
-    if (!stripHtml(intro).trim()) {
-      toast.error("Please write a brief introduction");
-      return;
-    }
-    if (!stripHtml(content).trim()) {
-      toast.error("Please write the main content");
+    const parsed = blogFormSchema.safeParse({
+      title,
+      intro: stripHtml(intro),
+      content: stripHtml(content),
+      tag,
+    });
+    if (!parsed.success) {
+      toast.error(firstZodError(parsed.error));
       return;
     }
 

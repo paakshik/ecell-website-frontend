@@ -1,7 +1,12 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call */
-/* eslint-disable @typescript-eslint/prefer-promise-reject-errors */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument */
+/* eslint-disable @typescript-eslint/no-unsafe-call, @typescript-eslint/prefer-promise-reject-errors */
 import axios from "axios";
-import { getAccessToken, setAccessToken } from "./token";
+import { getAccessToken } from "./token";
+import {
+  handleAuthFailure,
+  handleForbidden,
+  refreshAccessToken,
+} from "./refresh";
 
 const backendBase = `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000"}/api`;
 
@@ -47,21 +52,17 @@ api.interceptors.response.use(
     ) {
       originalRequest._retry = true;
 
-      try {
-        const res = await api.post("/auth/refresh");
-        const newAccessToken = res.data.data.accessToken;
-
-        setAccessToken(newAccessToken);
-
+      const newAccessToken = await refreshAccessToken();
+      if (newAccessToken) {
         originalRequest.headers = originalRequest.headers ?? {};
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-
         return api(originalRequest);
-      } catch {
-        console.log("Refresh failed");
       }
+
+      handleAuthFailure();
     }
 
+    handleForbidden(error);
     return Promise.reject(error);
   },
 );

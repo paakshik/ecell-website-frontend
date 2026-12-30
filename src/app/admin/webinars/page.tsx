@@ -16,6 +16,8 @@ import {
 import adminApi from "@/lib/adminApi";
 import { csvCell, downloadCsvText } from "@/lib/download";
 import ConfirmDialog from "@/components/admin/ConfirmDialog";
+import AdminLoader from "@/components/admin/AdminLoader";
+import { firstZodError, webinarFormSchema } from "@/lib/validation";
 
 /* ================= TYPES ================= */
 type WebinarStatus = "DRAFT" | "OPEN" | "CLOSED" | "ENDED";
@@ -105,7 +107,7 @@ const STATUS_LABELS: Record<WebinarStatus, string> = {
 };
 
 const modalInputClass =
-  "w-full rounded-xl border border-white/[0.08] bg-[#070d1b] px-3.5 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 transition-colors focus:border-blue-500/60";
+  "w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-500 transition-colors focus:border-blue-500";
 
 /* ================= PAGE ================= */
 export default function AdminWebinarsPage() {
@@ -259,21 +261,21 @@ export default function AdminWebinarsPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#050914] bg-[radial-gradient(ellipse_70%_45%_at_50%_100%,rgba(30,64,175,0.12),transparent)] text-white">
-      <main className="admin-main min-w-0 flex-1 px-4 pt-20 pb-12 sm:px-6 lg:px-8 lg:pt-8 xl:px-10">
+    <div className="flex min-h-screen bg-[#f7f8fb] text-slate-900">
+      <main className="admin-main min-w-0 flex-1 px-4 pt-6 pb-12 sm:px-6 lg:px-10 lg:pt-8">
         <div className="mx-auto w-full max-w-7xl space-y-6">
           {/* Header */}
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="text-[11px] font-semibold tracking-[0.14em] text-blue-400/90 uppercase">
+              <p className="text-[11px] font-semibold tracking-[0.14em] text-blue-600 uppercase">
                 ADMIN / WEBINARS
               </p>
-              <h1 className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                 Webinars &amp; Speaker Sessions
               </h1>
-              <p className="mt-1 text-sm text-slate-400">
+              <p className="mt-1 text-sm text-slate-500">
                 Schedule upcoming sessions, upload posters, and manage
-                registrations
+                registrations.
               </p>
             </div>
 
@@ -288,7 +290,7 @@ export default function AdminWebinarsPage() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search webinars..."
-                  className="w-full rounded-xl border border-white/[0.08] bg-[#070d1b] py-2 pr-3.5 pl-9 text-sm text-white transition-colors outline-none placeholder:text-slate-500 focus:border-blue-500/60"
+                  className="w-full rounded-lg border border-slate-200 bg-white py-2 pr-3.5 pl-9 text-sm text-slate-900 transition-colors outline-none placeholder:text-slate-500 focus:border-blue-500"
                 />
               </div>
 
@@ -296,7 +298,7 @@ export default function AdminWebinarsPage() {
                 type="button"
                 onClick={handleExportCsv}
                 disabled={filteredWebinars.length === 0}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#0b1222] px-3.5 py-2 text-xs font-medium text-slate-300 transition-colors hover:border-white/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-[13px] font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Download size={14} />
                 Export CSV
@@ -305,7 +307,7 @@ export default function AdminWebinarsPage() {
               <button
                 type="button"
                 onClick={openAdd}
-                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-blue-600/25 transition-colors hover:bg-blue-500"
+                className="inline-flex h-9 items-center gap-2 rounded-lg bg-blue-600 px-4 text-[13px] font-medium text-white transition-colors hover:bg-blue-500"
               >
                 <Plus size={15} />
                 Add Webinar
@@ -315,26 +317,23 @@ export default function AdminWebinarsPage() {
 
           {/* Content */}
           {loading ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-white/[0.07] bg-[#0b1222]/95 py-20 text-slate-400">
-              <Loader2 className="h-7 w-7 animate-spin text-blue-400" />
-              <p className="mt-3 text-sm">Loading webinars...</p>
-            </div>
+            <AdminLoader label="Loading webinars..." />
           ) : error ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-red-500/20 bg-red-500/5 px-6 py-16 text-center">
-              <AlertCircle className="h-8 w-8 text-red-400" />
-              <p className="mt-3 text-sm text-red-300">{error}</p>
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-red-200 bg-red-50 px-6 py-16 text-center">
+              <AlertCircle className="h-8 w-8 text-red-600" />
+              <p className="mt-3 text-sm text-red-700">{error}</p>
               <button
                 type="button"
                 onClick={() => void fetchWebinars()}
-                className="mt-4 rounded-xl border border-red-500/30 bg-red-500/15 px-4 py-2 text-xs font-semibold text-red-200 transition-colors hover:bg-red-500/25"
+                className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100"
               >
                 Try Again
               </button>
             </div>
           ) : filteredWebinars.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-white/[0.07] bg-[#0b1222]/95 px-6 py-16 text-center">
-              <Calendar className="h-9 w-9 text-slate-600" />
-              <p className="mt-3 text-sm font-medium text-slate-300">
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center">
+              <Calendar className="h-9 w-9 text-slate-500" />
+              <p className="mt-3 text-sm font-medium text-slate-700">
                 {webinars.length === 0
                   ? "No webinars yet. Add one to get started."
                   : "No webinars match your search."}
@@ -349,31 +348,31 @@ export default function AdminWebinarsPage() {
                 return (
                   <div
                     key={w.id}
-                    className="flex flex-col gap-5 rounded-2xl border border-white/[0.07] bg-[#0b1222]/95 p-5 transition-colors hover:border-white/[0.14] lg:flex-row lg:items-center lg:justify-between"
+                    className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-5 transition-colors hover:border-slate-300 lg:flex-row lg:items-center lg:justify-between"
                   >
                     <div className="flex min-w-0 flex-1 items-start gap-4 sm:gap-5">
                       {/* Date Badge */}
                       <div
                         className={`flex w-16 shrink-0 flex-col items-center justify-center rounded-2xl border py-2.5 text-center sm:w-20 sm:py-3 ${
                           w.status === "OPEN"
-                            ? "border-blue-500/25 bg-[#0e1933]"
-                            : "border-white/[0.08] bg-[#070d1b]"
+                            ? "border-blue-200 bg-blue-50"
+                            : "border-slate-200 bg-slate-50"
                         }`}
                       >
                         <span
-                          className={`text-[10px] font-bold tracking-[0.16em] uppercase ${
+                          className={`text-[11px] font-semibold tracking-wide uppercase ${
                             w.status === "OPEN"
-                              ? "text-blue-300"
-                              : "text-slate-400"
+                              ? "text-blue-700"
+                              : "text-slate-500"
                           }`}
                         >
                           {badge.month}
                         </span>
-                        <span className="mt-0.5 text-2xl leading-tight font-bold text-white">
+                        <span className="mt-0.5 text-2xl leading-tight font-bold text-slate-900">
                           {badge.day}
                         </span>
                         {badge.year && (
-                          <span className="text-[11px] text-slate-400">
+                          <span className="text-[11px] text-slate-500">
                             {badge.year}
                           </span>
                         )}
@@ -382,16 +381,16 @@ export default function AdminWebinarsPage() {
                       {/* Details */}
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2.5">
-                          <h2 className="text-base font-bold text-white sm:text-lg">
+                          <h2 className="text-base font-bold text-slate-900 sm:text-lg">
                             {w.title}
                           </h2>
                           <span
                             className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
                               w.status === "OPEN"
-                                ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
+                                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                                 : w.status === "CLOSED"
-                                  ? "border-amber-500/30 bg-amber-500/15 text-amber-300"
-                                  : "border-slate-500/30 bg-slate-500/15 text-slate-300"
+                                  ? "border-amber-200 bg-amber-50 text-amber-700"
+                                  : "border-slate-200 bg-slate-100 text-slate-700"
                             }`}
                           >
                             {w.status === "OPEN" && (
@@ -402,21 +401,21 @@ export default function AdminWebinarsPage() {
                         </div>
 
                         {w.description && (
-                          <p className="mt-1.5 line-clamp-2 text-sm text-slate-400">
+                          <p className="mt-1.5 line-clamp-2 text-sm text-slate-500">
                             {w.description}
                           </p>
                         )}
 
-                        <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-400">
+                        <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500">
                           {w.time && <span>{w.time}</span>}
                           {w.time && w.venue && (
-                            <span className="text-slate-600">·</span>
+                            <span className="text-slate-500">·</span>
                           )}
                           {w.venue && <span>{w.venue}</span>}
                           {(w.time || w.venue) && (
-                            <span className="text-slate-600">·</span>
+                            <span className="text-slate-500">·</span>
                           )}
-                          <span className="font-semibold text-blue-400">
+                          <span className="font-semibold text-blue-600">
                             {w.registered} Registered
                           </span>
                         </div>
@@ -426,7 +425,7 @@ export default function AdminWebinarsPage() {
                             {cleanTags.map((tag) => (
                               <span
                                 key={tag}
-                                className="rounded-md border border-white/[0.08] bg-[#070d1b] px-2 py-0.5 text-[10px] font-semibold tracking-wider text-slate-300 uppercase"
+                                className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-700 uppercase"
                               >
                                 {tag}
                               </span>
@@ -441,7 +440,7 @@ export default function AdminWebinarsPage() {
                       <button
                         type="button"
                         onClick={() => openEdit(w)}
-                        className="rounded-xl border border-white/[0.08] bg-[#070d1b] px-3.5 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-white/20 hover:text-white"
+                        className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
                       >
                         Edit Details
                       </button>
@@ -452,7 +451,7 @@ export default function AdminWebinarsPage() {
                           onClick={() =>
                             setConfirm({ id: w.id, type: "close" })
                           }
-                          className="rounded-xl border border-amber-500/30 bg-amber-500/15 px-3.5 py-2 text-xs font-medium text-amber-300 transition-colors hover:bg-amber-500/25"
+                          className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-medium text-amber-700 transition-colors hover:bg-amber-100"
                         >
                           Close Reg
                         </button>
@@ -463,7 +462,7 @@ export default function AdminWebinarsPage() {
                         onClick={() => setConfirm({ id: w.id, type: "delete" })}
                         title="Delete webinar"
                         aria-label="Delete webinar"
-                        className="rounded-xl border border-red-500/25 bg-red-500/10 p-2 text-red-400 transition-colors hover:bg-red-500/20"
+                        className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-600 transition-colors hover:bg-red-100"
                       >
                         <Trash2 size={15} />
                       </button>
@@ -523,6 +522,22 @@ function WebinarModal({
   onClose: () => void;
   onSave: (w: Webinar) => void;
 }) {
+  const handleSaveClick = () => {
+    const parsed = webinarFormSchema.safeParse({
+      title: form.title,
+      date: form.date,
+      time: form.time,
+      venue: form.venue,
+      description: form.description,
+      tags: form.tags,
+    });
+    if (!parsed.success) {
+      toast.error(firstZodError(parsed.error));
+      return;
+    }
+    onSave(form);
+  };
+
   const [form, setForm] = useState<Webinar>({
     id: initial?.id ?? "",
     title: initial?.title ?? "",
@@ -573,17 +588,17 @@ function WebinarModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-md sm:p-4">
-      <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0b1222] shadow-2xl 2xl:max-w-2xl">
-        <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4 sm:px-6">
-          <h3 className="text-base font-semibold text-white sm:text-lg">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-3 backdrop-blur-md sm:p-4">
+      <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl 2xl:max-w-2xl">
+        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 sm:px-6">
+          <h3 className="text-base font-semibold text-slate-900 sm:text-lg">
             {initial ? "Edit Webinar" : "Add New Webinar"}
           </h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1 text-slate-400 transition-colors hover:bg-white/[0.06] hover:text-white"
+            className="rounded-lg p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
           >
             <X size={18} />
           </button>
@@ -592,16 +607,16 @@ function WebinarModal({
         <div className="space-y-4 overflow-y-auto p-5 sm:p-6">
           {/* Poster */}
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-400">
+            <label className="mb-1.5 block text-xs font-medium text-slate-500">
               Webinar Poster
             </label>
             <label
               htmlFor="poster"
-              className="flex h-36 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/[0.15] bg-[#070d1b] text-slate-400 transition-colors hover:border-blue-500/60 hover:text-slate-200 sm:h-44"
+              className="flex h-36 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 text-slate-500 transition-colors hover:border-blue-500 hover:text-slate-700 sm:h-44"
             >
               {uploading ? (
                 <span className="inline-flex items-center gap-2 text-xs sm:text-sm">
-                  <Loader2 size={16} className="animate-spin text-blue-400" />
+                  <Loader2 size={16} className="animate-spin text-blue-600" />
                   Uploading...
                 </span>
               ) : form.poster ? (
@@ -609,11 +624,11 @@ function WebinarModal({
                 <img
                   src={form.poster || "/placeholder.svg"}
                   alt="Poster"
-                  className="h-full w-full rounded-xl object-cover"
+                  className="h-full w-full rounded-lg object-cover"
                 />
               ) : (
                 <>
-                  <Upload size={20} className="text-blue-400" />
+                  <Upload size={20} className="text-blue-600" />
                   <span className="text-xs font-medium sm:text-sm">
                     Click to upload or drag and drop
                   </span>
@@ -639,7 +654,7 @@ function WebinarModal({
 
           {/* Title */}
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-400">
+            <label className="mb-1.5 block text-xs font-medium text-slate-500">
               Title
             </label>
             <input
@@ -653,7 +668,7 @@ function WebinarModal({
           {/* Date & Time */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">
+              <label className="mb-1.5 block text-xs font-medium text-slate-500">
                 Date
               </label>
               <input
@@ -665,7 +680,7 @@ function WebinarModal({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">
+              <label className="mb-1.5 block text-xs font-medium text-slate-500">
                 Time
               </label>
               <input
@@ -679,7 +694,7 @@ function WebinarModal({
 
           {/* Venue */}
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-400">
+            <label className="mb-1.5 block text-xs font-medium text-slate-500">
               Venue
             </label>
             <input
@@ -692,7 +707,7 @@ function WebinarModal({
 
           {/* Tags */}
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-400">
+            <label className="mb-1.5 block text-xs font-medium text-slate-500">
               Tags (comma separated)
             </label>
             <input
@@ -710,7 +725,7 @@ function WebinarModal({
 
           {/* Description */}
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-400">
+            <label className="mb-1.5 block text-xs font-medium text-slate-500">
               Description
             </label>
             <textarea
@@ -726,7 +741,7 @@ function WebinarModal({
 
           {/* Status */}
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-400">
+            <label className="mb-1.5 block text-xs font-medium text-slate-500">
               Status
             </label>
             <select
@@ -741,7 +756,7 @@ function WebinarModal({
               }
             >
               {(Object.keys(STATUS_LABELS) as WebinarStatus[]).map((status) => (
-                <option key={status} value={status} className="bg-[#070d1b]">
+                <option key={status} value={status} className="bg-slate-50">
                   {STATUS_LABELS[status]}
                 </option>
               ))}
@@ -749,20 +764,20 @@ function WebinarModal({
           </div>
         </div>
 
-        <div className="flex flex-col-reverse justify-end gap-2.5 border-t border-white/[0.08] px-5 py-4 sm:flex-row sm:px-6">
+        <div className="flex flex-col-reverse justify-end gap-2.5 border-t border-slate-200 px-5 py-4 sm:flex-row sm:px-6">
           <button
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="rounded-xl border border-white/[0.08] bg-[#070d1b] px-4 py-2 text-xs font-medium text-slate-300 transition-colors hover:text-white disabled:opacity-50"
+            className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-medium text-slate-700 transition-colors hover:text-slate-900 disabled:opacity-50"
           >
             Cancel
           </button>
           <button
             type="button"
-            onClick={() => onSave(form)}
+            onClick={handleSaveClick}
             disabled={saving || uploading}
-            className="rounded-xl bg-blue-600 px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg bg-blue-600 px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? "Saving..." : "Save Webinar"}
           </button>

@@ -45,6 +45,8 @@ interface BlogSummary {
 }
 
 const ADMIN_ROLES = ["ADMIN", "SUPERADMIN"];
+// ADMIN can only work on the Team page; all other sections are SUPERADMIN only.
+const SUPERADMIN_ONLY = ["SUPERADMIN"];
 
 const NAV_ITEMS: NavItem[] = [
   {
@@ -52,14 +54,14 @@ const NAV_ITEMS: NavItem[] = [
     label: "Dashboard",
     href: "/admin",
     icon: LayoutDashboard,
-    roles: ADMIN_ROLES,
+    roles: SUPERADMIN_ONLY,
   },
   {
     id: "users",
     label: "Users",
     href: "/admin/users",
     icon: Users,
-    roles: ADMIN_ROLES,
+    roles: SUPERADMIN_ONLY,
   },
   {
     id: "team",
@@ -73,42 +75,42 @@ const NAV_ITEMS: NavItem[] = [
     label: "Blogs",
     href: "/admin/blogs",
     icon: FileText,
-    roles: ADMIN_ROLES,
+    roles: SUPERADMIN_ONLY,
   },
   {
     id: "email",
     label: "Email",
     href: "/admin/email",
     icon: Mail,
-    roles: ADMIN_ROLES,
+    roles: SUPERADMIN_ONLY,
   },
   {
     id: "recruitment",
     label: "Recruitment",
     href: "/admin/recruitment",
     icon: ClipboardList,
-    roles: ADMIN_ROLES,
+    roles: SUPERADMIN_ONLY,
   },
   {
     id: "messages",
     label: "Messages",
     href: "/admin/messages",
     icon: MessageSquare,
-    roles: ADMIN_ROLES,
+    roles: SUPERADMIN_ONLY,
   },
   {
     id: "webinars",
     label: "Webinars",
     href: "/admin/webinars",
     icon: Video,
-    roles: ADMIN_ROLES,
+    roles: SUPERADMIN_ONLY,
   },
   {
     id: "modules",
     label: "Modules",
     href: "/admin/modules",
     icon: Layers,
-    roles: ADMIN_ROLES,
+    roles: SUPERADMIN_ONLY,
   },
 ];
 
@@ -155,7 +157,8 @@ export default function AdminNavigation({
       ? "dashboard"
       : (pathname.split("/")[2] ?? "dashboard"));
 
-  const isAdmin = user?.role === "ADMIN" || user?.role === "SUPERADMIN";
+  // Badge requests target SUPERADMIN-only endpoints, so only fetch them for SUPERADMIN.
+  const isAdmin = user?.role === "SUPERADMIN";
 
   const visibleItems = useMemo(
     () => NAV_ITEMS.filter((item) => user && item.roles.includes(user.role)),
@@ -244,14 +247,14 @@ export default function AdminNavigation({
         : "gap-3 px-3.5 py-2.5 2xl:px-4 2xl:py-3"
     } ${
       isActive
-        ? "border-blue-500/35 bg-gradient-to-r from-blue-600/20 to-blue-500/10 text-white shadow-[0_0_20px_rgba(37,99,235,0.16)]"
-        : "border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-100"
+        ? "border-blue-200 bg-blue-50 text-blue-700"
+        : "border-transparent text-slate-600 hover:bg-slate-50 hover:text-slate-900"
     }`;
 
   return (
     <>
       <aside
-        className={`fixed top-0 left-0 z-30 hidden h-screen flex-col border-r border-white/[0.06] bg-[#070c1a] transition-[width,padding] duration-200 lg:flex ${
+        className={`fixed top-0 left-0 z-30 hidden h-screen flex-col border-r border-slate-200 bg-white transition-[width,padding] duration-200 lg:flex ${
           collapsed
             ? "w-20 items-center px-3 py-5"
             : "w-64 px-4 py-5 2xl:w-72 2xl:px-5 2xl:py-6"
@@ -270,15 +273,15 @@ export default function AdminNavigation({
             className="flex min-w-0 items-center gap-3"
             title="E-Cell NITS Admin Console"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-blue-500/35 bg-gradient-to-br from-blue-500/25 to-blue-600/10 text-blue-400 shadow-[0_0_18px_rgba(37,99,235,0.2)]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-blue-600">
               <Zap size={17} />
             </div>
             {!collapsed && (
               <div className="min-w-0">
-                <p className="truncate text-sm font-bold tracking-wide text-white">
+                <p className="truncate text-sm font-bold tracking-wide text-slate-900">
                   E-CELL NITS
                 </p>
-                <p className="truncate text-[11px] font-medium text-blue-400">
+                <p className="truncate text-[11px] font-medium text-blue-600">
                   Admin Console
                 </p>
               </div>
@@ -290,7 +293,7 @@ export default function AdminNavigation({
             onClick={onToggle}
             title={collapsed ? "Expand menu" : "Collapse menu"}
             aria-label={collapsed ? "Expand admin menu" : "Collapse admin menu"}
-            className="shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white/[0.06] hover:text-white"
+            className="shrink-0 rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
           >
             {collapsed ? (
               <PanelLeftOpen size={18} />
@@ -323,15 +326,15 @@ export default function AdminNavigation({
                 <span className="relative flex flex-shrink-0 items-center justify-center">
                   <Icon
                     size={18}
-                    className={isActive ? "text-blue-400" : "text-slate-400"}
+                    className={isActive ? "text-blue-600" : "text-slate-500"}
                   />
                   {collapsed && item.id === "messages" && unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-blue-500 ring-2 ring-[#070c1a]" />
+                    <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-blue-500 ring-2 ring-white" />
                   )}
                   {collapsed &&
                     item.id === "blogs" &&
                     pendingBlogsCount > 0 && (
-                      <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-amber-400 ring-2 ring-[#070c1a]" />
+                      <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-amber-400 ring-2 ring-white" />
                     )}
                 </span>
                 {!collapsed && <span className="truncate">{item.label}</span>}
@@ -347,11 +350,11 @@ export default function AdminNavigation({
         </nav>
 
         {/* Footer: Back to Dashboard + User Profile Card */}
-        <div className="mt-4 w-full space-y-2.5 border-t border-white/[0.06] pt-4">
+        <div className="mt-4 w-full space-y-2.5 border-t border-slate-200 pt-4">
           <Link
             href="/dashboard"
             title={collapsed ? "Back to Dashboard" : undefined}
-            className={`flex w-full items-center rounded-xl text-xs font-medium text-slate-400 transition-colors hover:bg-white/[0.04] hover:text-white ${
+            className={`flex w-full items-center rounded-xl text-xs font-medium text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900 ${
               collapsed ? "justify-center p-2.5" : "gap-2.5 px-3 py-2"
             }`}
           >
@@ -363,7 +366,7 @@ export default function AdminNavigation({
             <div className="flex flex-col items-center gap-2">
               <div
                 title={`${user?.name ?? "Admin"} (${user?.role ?? "ADMIN"})`}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-blue-500/35 bg-blue-600/20 text-xs font-bold text-blue-300"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-blue-200 bg-blue-50 text-xs font-bold text-blue-600"
               >
                 {initials}
               </div>
@@ -372,21 +375,21 @@ export default function AdminNavigation({
                 onClick={logout}
                 title="Logout"
                 aria-label="Logout"
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.07] bg-white/[0.03] text-slate-400 transition-colors hover:bg-white/[0.08] hover:text-white"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900"
               >
                 <LogOut size={15} />
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-2.5 rounded-xl border border-white/[0.07] bg-white/[0.03] p-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-blue-500/35 bg-blue-600/20 text-xs font-bold text-blue-300">
+            <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-blue-200 bg-blue-50 text-xs font-bold text-blue-600">
                 {initials}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-semibold text-white">
+                <p className="truncate text-xs font-semibold text-slate-900">
                   {user?.name ?? "Admin"}
                 </p>
-                <p className="truncate text-[10px] font-semibold tracking-wider text-blue-400 uppercase">
+                <p className="truncate text-[10px] font-semibold tracking-wider text-blue-600 uppercase">
                   {user?.role ?? "ADMIN"}
                 </p>
               </div>
@@ -395,7 +398,7 @@ export default function AdminNavigation({
                 onClick={logout}
                 title="Logout"
                 aria-label="Logout"
-                className="shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white/[0.08] hover:text-white"
+                className="shrink-0 rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
               >
                 <LogOut size={15} />
               </button>
@@ -405,17 +408,17 @@ export default function AdminNavigation({
       </aside>
 
       {/* ========== MOBILE/TABLET HEADER WITH HAMBURGER MENU ========== */}
-      <div className="fixed top-0 right-0 left-0 z-40 border-b border-white/[0.06] bg-[#070c1a]/95 backdrop-blur-md lg:hidden">
+      <div className="fixed top-0 right-0 left-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md lg:hidden">
         <div className="flex items-center justify-between px-4 py-3 sm:px-6">
           <Link href="/admin" className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-blue-500/35 bg-blue-500/15 text-blue-400">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-blue-100 bg-blue-50 text-blue-600">
               <Zap size={16} />
             </div>
             <div>
-              <p className="text-sm font-bold tracking-wide text-white">
+              <p className="text-sm font-bold tracking-wide text-slate-900">
                 E-CELL NITS
               </p>
-              <p className="text-[10px] font-medium text-blue-400">
+              <p className="text-[10px] font-medium text-blue-600">
                 Admin Console
               </p>
             </div>
@@ -424,13 +427,13 @@ export default function AdminNavigation({
           <button
             type="button"
             onClick={() => setIsOpen(!isOpen)}
-            className="relative rounded-xl border border-white/[0.08] bg-white/[0.03] p-2 transition-colors hover:bg-white/[0.08]"
+            className="relative rounded-xl border border-slate-200 bg-white p-2 transition-colors hover:bg-slate-50"
             aria-label="Toggle menu"
           >
             {isOpen ? (
-              <X size={20} className="text-white" />
+              <X size={20} className="text-slate-700" />
             ) : (
-              <Menu size={20} className="text-white" />
+              <Menu size={20} className="text-slate-700" />
             )}
             {!isOpen && (unreadCount > 0 || pendingBlogsCount > 0) && (
               <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-blue-500" />
@@ -441,7 +444,7 @@ export default function AdminNavigation({
 
       {/* ========== MOBILE/TABLET DROPDOWN MENU ========== */}
       {isOpen && (
-        <div className="fixed top-[58px] right-0 left-0 z-30 max-h-[calc(100vh-58px)] overflow-y-auto border-b border-white/[0.06] bg-[#070c1a] shadow-2xl lg:hidden">
+        <div className="fixed top-[58px] right-0 left-0 z-30 max-h-[calc(100vh-58px)] overflow-y-auto border-b border-slate-200 bg-white shadow-xl lg:hidden">
           <nav className="flex flex-col space-y-1.5 p-4 sm:p-5">
             <p className="mb-1 px-3 text-[10px] font-semibold tracking-[0.16em] text-slate-500 uppercase">
               MANAGEMENT
@@ -457,13 +460,13 @@ export default function AdminNavigation({
                   onClick={() => setIsOpen(false)}
                   className={`flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm font-medium transition-all ${
                     isActive
-                      ? "border-blue-500/35 bg-gradient-to-r from-blue-600/20 to-blue-500/10 text-white shadow-[0_0_20px_rgba(37,99,235,0.16)]"
-                      : "border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-white"
+                      ? "border-blue-200 bg-blue-50 text-blue-700"
+                      : "border-transparent text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                   }`}
                 >
                   <Icon
                     size={18}
-                    className={isActive ? "text-blue-400" : "text-slate-400"}
+                    className={isActive ? "text-blue-600" : "text-slate-500"}
                   />
                   <span>{item.label}</span>
                   {item.id === "blogs" && (
@@ -476,27 +479,27 @@ export default function AdminNavigation({
               );
             })}
 
-            <div className="my-2 border-t border-white/[0.06]" />
+            <div className="my-2 border-t border-slate-200" />
 
             <Link
               href="/dashboard"
               onClick={() => setIsOpen(false)}
-              className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-400 transition-colors hover:bg-white/[0.04] hover:text-white"
+              className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900"
             >
               <Home size={18} />
               <span>Back to Dashboard</span>
             </Link>
 
-            <div className="flex items-center justify-between rounded-xl border border-white/[0.07] bg-white/[0.03] p-3">
+            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-3">
               <div className="flex min-w-0 items-center gap-2.5">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-blue-500/35 bg-blue-600/20 text-xs font-bold text-blue-300">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-blue-200 bg-blue-50 text-xs font-bold text-blue-600">
                   {initials}
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-white">
+                  <p className="truncate text-xs font-semibold text-slate-900">
                     {user?.name ?? "Admin"}
                   </p>
-                  <p className="truncate text-[10px] font-semibold tracking-wider text-blue-400 uppercase">
+                  <p className="truncate text-[10px] font-semibold tracking-wider text-blue-600 uppercase">
                     {user?.role ?? "ADMIN"}
                   </p>
                 </div>
@@ -504,7 +507,7 @@ export default function AdminNavigation({
               <button
                 type="button"
                 onClick={logout}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
               >
                 <LogOut size={14} />
                 <span>Logout</span>

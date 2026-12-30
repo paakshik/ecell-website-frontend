@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { useState, useEffect } from "react";
+import Image from "next/image";
 
 const Navbar = () => {
   const [scrolled, setScrolled] = useState(false);
@@ -56,11 +57,13 @@ const Navbar = () => {
             className="flex items-center gap-3"
             whileHover={{ scale: 1.05 }}
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[hsl(0_72%_51%)] bg-[hsl(0_72%_51%/0.2)]">
-              <span className="engenius-font-heading text-lg font-bold text-[hsl(0_72%_51%)]">
-                E
-              </span>
-            </div>
+            <Image
+              src="/ecelllogo.png"
+              alt="E-Cell NIT Silchar logo"
+              width={40}
+              height={40}
+              className="h-10 w-10 object-contain"
+            />
             <span className="engenius-font-heading text-xl tracking-wider text-[hsl(40_20%_95%)]">
               E-CELL <span className="text-[hsl(0_72%_51%)]">NIT SILCHAR</span>
             </span>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
 
@@ -52,8 +53,15 @@ const Navbar = () => {
               e.preventDefault();
               handleNavClick("#home");
             }}
-            className="empresario-font-display text-2xl font-bold text-[hsl(38_95%_55%)]"
+            className="empresario-font-display flex items-center gap-3 text-2xl font-bold text-[hsl(38_95%_55%)]"
           >
+            <Image
+              src="/ecelllogo.png"
+              alt="E-Cell NIT Silchar logo"
+              width={36}
+              height={36}
+              className="h-9 w-9 object-contain"
+            />
             EMPRESARIO
           </a>
 

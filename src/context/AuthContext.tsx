@@ -1,9 +1,9 @@
-/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-floating-promises */
+/* eslint-disable @typescript-eslint/no-floating-promises */
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import api from "@/lib/axios";
-import { setAccessToken } from "@/lib/token";
+import { removeAccessToken, setAccessToken, setAuthMarker } from "@/lib/token";
 
 interface User {
   role: string;
@@ -56,10 +56,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     const fetchUser = async () => {
       try {
-        const res = await api.get("/auth/me");
-        setUser(res.data.data.user);
+        const res = await api.get<{ data: { user: User } }>("/auth/me");
+        const me = res.data.data.user;
+        setUser(me);
+        // The interceptor may have refreshed the token on this request.
+        setAuthMarker(me?.role);
       } catch {
         setUser(null);
+        removeAccessToken();
       } finally {
         setLoading(false);
       }
@@ -70,15 +74,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const login = (userData: User, token: string) => {
     setUser(userData);
-    localStorage.setItem("accessToken", token);
-    setAccessToken(token); // ⭐ REQUIRED
-    document.cookie = `accessToken=${token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax`;
+    // Memory only + a non-secret login marker cookie for middleware.
+    setAccessToken(token);
+    setAuthMarker(userData.role);
   };
 
   const refreshUser = async () => {
     try {
-      const res = await api.get("/auth/me");
+      const res = await api.get<{ data: { user: User } }>("/auth/me");
       setUser(res.data.data.user);
+      setAuthMarker(res.data.data.user?.role);
     } catch {
       setUser(null);
     }
@@ -91,9 +96,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       // optional: ignore backend failure
     }
 
-    localStorage.removeItem("accessToken"); // ✅ remove
-    setAccessToken("");
-    document.cookie = "accessToken=; path=/; max-age=0";
+    removeAccessToken();
     setUser(null);
   };
 

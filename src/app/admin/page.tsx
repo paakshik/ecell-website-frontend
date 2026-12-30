@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-explicit-any */
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
@@ -13,9 +12,7 @@ import {
   Star,
   Download,
   RefreshCw,
-  Building2,
   Calendar,
-  AlertTriangle,
   Home,
   FileText,
   Video,
@@ -26,420 +23,26 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import adminApi from "@/lib/adminApi";
+import AdminLoader from "@/components/admin/AdminLoader";
 import { downloadBlob } from "@/lib/download";
 import { DEPARTMENT_LABELS } from "@/lib/departments";
 
-/* ================= TYPES ================= */
-
-interface Totals {
-  users: number;
-  newsletter: number;
-  teamMembers: number;
-  queries: number;
-  unreadQueries: number;
-  applications: number;
-  feedback: number;
-}
-interface DomainCount {
-  domain: string;
-  count: number;
-}
-interface RoleCount {
-  role: string;
-  count: number;
-}
-interface DeptCount {
-  department: string;
-  count: number;
-}
-interface SignupPoint {
-  date: string;
-  count: number;
-}
-interface Recruitment {
-  draft: number;
-  submitted: number;
-  tech: number;
-  other: number;
-  byDomain: { domain: string; count: number }[];
-  byTeam: { team: string; count: number }[];
-  byDepartment: { department: string; count: number }[];
-}
-interface EventRow {
-  event: string;
-  teams: number;
-  people: number;
-}
-interface QueriesInfo {
-  read: number;
-  unread: number;
-  last7d: number;
-}
-interface FeedbackInfo {
-  averageRating: number;
-  byRating: { rating: number; count: number }[];
-  sentiment: { sentiment: string; count: number }[];
-}
-interface EmailsInfo {
-  campaigns: number;
-  sent: number;
-  failed: number;
-}
-interface AnalyticsData {
-  totals: Totals;
-  usersByDomain: DomainCount[];
-  usersByRole: RoleCount[];
-  usersByDepartment: DeptCount[];
-  contactsByDepartment: DeptCount[];
-  signups: SignupPoint[];
-  recruitment: Recruitment;
-  events: EventRow[];
-  queries: QueriesInfo;
-  feedback: FeedbackInfo;
-  emails: EmailsInfo;
-}
-
-interface BlogSummary {
-  id: string;
-  title: string | null;
-  writerName: string | null;
-  status: string | null;
-  isAccepted: boolean;
-}
-
-type Range = "7d" | "30d" | "90d";
-
-const RANGE_LABELS: Record<Range, string> = {
-  "7d": "7d",
-  "30d": "30d",
-  "90d": "90d",
-};
-
-const RANGE_FULL_LABELS: Record<Range, string> = {
-  "7d": "7 days",
-  "30d": "30 days",
-  "90d": "90 days",
-};
-
-const CHART_COLORS = [
-  "#3b82f6",
-  "#06b6d4",
-  "#22c55e",
-  "#f59e0b",
-  "#ef4444",
-  "#a855f7",
-  "#ec4899",
-  "#14b8a6",
-  "#f97316",
-  "#84cc16",
-];
-
-/* ================= SMALL COMPONENTS ================= */
-
-function Spinner() {
-  return (
-    <div className="flex items-center justify-center py-20">
-      <div className="h-10 w-10 animate-spin rounded-full border-2 border-white/15 border-t-blue-500" />
-    </div>
-  );
-}
-
-function KpiCard({
-  icon,
-  label,
-  value,
-  subtext,
-  iconBg = "border-blue-500/25 bg-blue-500/10 text-blue-400",
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string | number;
-  subtext?: string;
-  iconBg?: string;
-}) {
-  return (
-    <div className="rounded-2xl border border-white/[0.07] bg-[#0b1222]/90 p-5 shadow-[0_8px_30px_rgba(0,0,0,0.28)] transition-colors hover:border-white/[0.12]">
-      <div className="flex items-start justify-between gap-3">
-        <span className="text-[11px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
-          {label}
-        </span>
-        <span
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${iconBg}`}
-        >
-          {icon}
-        </span>
-      </div>
-      <div className="mt-2 text-3xl font-bold tracking-tight text-white">
-        {value}
-      </div>
-      {subtext && <p className="mt-1.5 text-xs text-slate-400">{subtext}</p>}
-    </div>
-  );
-}
-
-function CompactKpiCard({
-  icon,
-  label,
-  value,
-  accent,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string | number;
-  accent: string;
-}) {
-  return (
-    <div className="rounded-2xl border border-white/[0.07] bg-[#0b1222]/90 p-4">
-      <div className="mb-2 flex items-center gap-2 text-slate-400">
-        <span className={accent}>{icon}</span>
-        <span className="text-[11px] font-semibold tracking-[0.1em] uppercase">
-          {label}
-        </span>
-      </div>
-      <div className="text-2xl font-bold tracking-tight text-white">
-        {value}
-      </div>
-    </div>
-  );
-}
-
-function SectionTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <h2 className="mt-8 mb-3 text-[11px] font-semibold tracking-[0.14em] text-slate-400 uppercase">
-      {children}
-    </h2>
-  );
-}
-
-function EmptyNote({ text }: { text: string }) {
-  return <p className="py-6 text-center text-sm text-slate-500">{text}</p>;
-}
-
-/* ---------- Line chart (signups) ---------- */
-function SignupLineChart({ data }: { data: SignupPoint[] }) {
-  const width = 600;
-  const height = 200;
-  const pad = 30;
-  const max = Math.max(1, ...data.map((d) => d.count));
-  const n = data.length || 1;
-  const stepX = (width - pad * 2) / Math.max(1, n - 1);
-  const points = data.map((d, i) => {
-    const x = pad + i * stepX;
-    const y = height - pad - (d.count / max) * (height - pad * 2);
-    return { x, y, d };
-  });
-  const pathD = points
-    .map((p, i) => `${i === 0 ? "M" : "L"}${p.x},${p.y}`)
-    .join(" ");
-  return (
-    <div className="w-full overflow-x-auto">
-      <svg viewBox={`0 0 ${width} ${height}`} className="h-48 w-full">
-        <line
-          x1={pad}
-          y1={height - pad}
-          x2={width - pad}
-          y2={height - pad}
-          stroke="rgba(255,255,255,0.12)"
-        />
-        <line
-          x1={pad}
-          y1={pad}
-          x2={pad}
-          y2={height - pad}
-          stroke="rgba(255,255,255,0.12)"
-        />
-        <path d={pathD} fill="none" stroke="#3b82f6" strokeWidth={2.5} />
-        {points.map((p, i) => (
-          <circle key={i} cx={p.x} cy={p.y} r={3} fill="#60a5fa" />
-        ))}
-        {data.length > 0 && (
-          <>
-            <text
-              x={pad}
-              y={height - 8}
-              fontSize={10}
-              fill="rgba(148,163,184,0.8)"
-            >
-              {data[0]!.date}
-            </text>
-            <text
-              x={width - pad}
-              y={height - 8}
-              fontSize={10}
-              fill="rgba(148,163,184,0.8)"
-              textAnchor="end"
-            >
-              {data[data.length - 1]!.date}
-            </text>
-            <text
-              x={pad - 6}
-              y={pad + 4}
-              fontSize={10}
-              fill="rgba(148,163,184,0.8)"
-              textAnchor="end"
-            >
-              {max}
-            </text>
-          </>
-        )}
-      </svg>
-    </div>
-  );
-}
-
-/* ---------- Donut ---------- */
-function DonutChart({ items }: { items: { label: string; count: number }[] }) {
-  const total = items.reduce((s, i) => s + i.count, 0);
-  const size = 160;
-  const r = 60;
-  const cx = size / 2;
-  const cy = size / 2;
-  const circumference = 2 * Math.PI * r;
-  let offset = 0;
-  return (
-    <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <circle
-          cx={cx}
-          cy={cy}
-          r={r}
-          fill="none"
-          stroke="rgba(255,255,255,0.06)"
-          strokeWidth={20}
-        />
-        {items.map((item, i) => {
-          if (total === 0) return null;
-          const frac = item.count / total;
-          const dash = frac * circumference;
-          const gap = circumference - dash;
-          const seg = (
-            <circle
-              key={item.label}
-              cx={cx}
-              cy={cy}
-              r={r}
-              fill="none"
-              stroke={CHART_COLORS[i % CHART_COLORS.length]}
-              strokeWidth={20}
-              strokeDasharray={`${dash} ${gap}`}
-              strokeDashoffset={-offset}
-              transform={`rotate(-90 ${cx} ${cy})`}
-            />
-          );
-          offset += dash;
-          return seg;
-        })}
-        <text
-          x={cx}
-          y={cy}
-          textAnchor="middle"
-          dominantBaseline="middle"
-          fontSize={16}
-          fill="white"
-          fontWeight="bold"
-        >
-          {total}
-        </text>
-      </svg>
-      <div className="flex flex-wrap gap-2 text-xs">
-        {items.map((item, i) => (
-          <div
-            key={item.label}
-            className="flex items-center gap-1.5 rounded-lg border border-white/[0.06] bg-[#070d1b] px-2.5 py-1"
-          >
-            <span
-              className="inline-block h-2.5 w-2.5 rounded-sm"
-              style={{ background: CHART_COLORS[i % CHART_COLORS.length] }}
-            />
-            <span className="text-slate-300">
-              {item.label} ({item.count})
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/* ---------- Vertical bar chart ---------- */
-function BarChart({
-  items,
-  maxOverride,
-}: {
-  items: { label: string; value: number }[];
-  maxOverride?: number;
-}) {
-  const max = maxOverride ?? Math.max(1, ...items.map((i) => i.value));
-  return (
-    <div
-      className="flex items-end gap-2.5 overflow-x-auto py-2"
-      style={{ minHeight: 140 }}
-    >
-      {items.map((item, i) => {
-        const h = (item.value / max) * 100;
-        return (
-          <div
-            key={item.label}
-            className="flex min-w-[44px] flex-col items-center gap-1"
-          >
-            <span className="text-xs font-medium text-slate-300">
-              {item.value}
-            </span>
-            <div
-              className="w-8 rounded-t-md"
-              style={{
-                height: `${Math.max(2, h)}px`,
-                background: CHART_COLORS[i % CHART_COLORS.length],
-              }}
-            />
-            <span
-              className="max-w-[60px] truncate text-[10px] text-slate-400"
-              title={item.label}
-            >
-              {item.label}
-            </span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-/* ---------- Horizontal bar list ---------- */
-function HorizontalBars({
-  items,
-}: {
-  items: { label: string; value: number }[];
-}) {
-  const max = Math.max(1, ...items.map((i) => i.value));
-  return (
-    <div className="space-y-2.5">
-      {items.map((item, i) => (
-        <div key={item.label} className="flex items-center gap-3">
-          <span
-            className="w-32 truncate text-xs text-slate-300"
-            title={item.label}
-          >
-            {item.label}
-          </span>
-          <div className="relative h-3.5 flex-1 overflow-hidden rounded-full bg-[#070d1b]">
-            <div
-              className="h-3.5 rounded-full"
-              style={{
-                width: `${(item.value / max) * 100}%`,
-                background: CHART_COLORS[i % CHART_COLORS.length],
-              }}
-            />
-          </div>
-          <span className="w-8 text-right text-xs font-medium text-slate-300">
-            {item.value}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
+import {
+  KpiCard,
+  CompactKpiCard,
+  SectionTitle,
+  EmptyNote,
+  SignupLineChart,
+  DonutChart,
+  BarChart,
+  HorizontalBars,
+  RANGE_LABELS,
+  RANGE_FULL_LABELS,
+  type AnalyticsData,
+  type BlogSummary,
+  type Range,
+} from "./dashboardParts";
+import { getErrorMessage } from "@/lib/apiError";
 /* ================= PAGE ================= */
 
 export default function AdminDashboardPage() {
@@ -472,8 +75,8 @@ export default function AdminDashboardPage() {
         { params: { range: r } },
       );
       setData(res.data.data);
-    } catch (err: any) {
-      const msg = err?.response?.data?.message ?? "Failed to load analytics";
+    } catch (err: unknown) {
+      const msg = getErrorMessage(err, "Failed to load analytics");
       setError(msg);
       toast.error(msg);
     } finally {
@@ -514,8 +117,8 @@ export default function AdminDashboardPage() {
         responseType: "blob",
       });
       downloadBlob(res.data as Blob, `${type}.csv`);
-    } catch (err: any) {
-      const msg = err?.response?.data?.message ?? "Export failed";
+    } catch (err: unknown) {
+      const msg = getErrorMessage(err, "Export failed");
       toast.error(msg);
     } finally {
       setExporting(null);
@@ -554,7 +157,9 @@ export default function AdminDashboardPage() {
     ? (user.name.trim().split(/\s+/)[0] ?? "Admin")
     : "Admin";
 
-  if (authLoading) return null;
+  if (authLoading) {
+    return <AdminLoader variant="screen" label="Checking access..." />;
+  }
 
   const quickAccessItems = [
     {
@@ -562,84 +167,84 @@ export default function AdminDashboardPage() {
       description: "Approve, edit, or reject student articles.",
       href: "/admin/blogs",
       icon: <FileText size={18} />,
-      iconWrap: "border-emerald-500/25 bg-emerald-500/10 text-emerald-400",
+      iconWrap: "border-emerald-200 bg-emerald-50 text-emerald-600",
     },
     {
       title: "Webinars",
       description: "Schedule sessions and manage registrations.",
       href: "/admin/webinars",
       icon: <Video size={18} />,
-      iconWrap: "border-blue-500/25 bg-blue-500/10 text-blue-400",
+      iconWrap: "border-blue-200 bg-blue-50 text-blue-600",
     },
     {
       title: "Contact Messages",
       description: "Reply to inquiries from ecell@nits.ac.in.",
       href: "/admin/messages",
       icon: <MessageSquare size={18} />,
-      iconWrap: "border-cyan-500/25 bg-cyan-500/10 text-cyan-400",
+      iconWrap: "border-cyan-200 bg-cyan-50 text-cyan-600",
     },
     {
       title: "EIC 2026 Modules",
-      description: "Inspect team registrations & export XLSX.",
+      description: "Inspect team registrations & export CSV.",
       href: "/admin/modules",
       icon: <Layers size={18} />,
-      iconWrap: "border-amber-500/25 bg-amber-500/10 text-amber-400",
+      iconWrap: "border-amber-200 bg-amber-50 text-amber-600",
     },
     {
       title: "User Roles",
       description: "Promote admins and manage member access.",
       href: "/admin/users",
       icon: <Shield size={18} />,
-      iconWrap: "border-indigo-500/25 bg-indigo-500/10 text-indigo-400",
+      iconWrap: "border-indigo-200 bg-indigo-50 text-indigo-600",
     },
     {
       title: "Recruitment",
       description: "Filter Tech & Non-Tech applicants.",
       href: "/admin/recruitment",
       icon: <ClipboardList size={18} />,
-      iconWrap: "border-purple-500/25 bg-purple-500/10 text-purple-400",
+      iconWrap: "border-purple-200 bg-purple-50 text-purple-600",
     },
     {
       title: "Team Management",
       description: "Add, edit, and export E-Cell team rosters.",
       href: "/admin/team",
       icon: <UserCog size={18} />,
-      iconWrap: "border-sky-500/25 bg-sky-500/10 text-sky-400",
+      iconWrap: "border-sky-200 bg-sky-50 text-sky-600",
     },
     {
       title: "Email Campaigns",
       description: "Send announcements and track delivery status.",
       href: "/admin/email",
       icon: <Mail size={18} />,
-      iconWrap: "border-rose-500/25 bg-rose-500/10 text-rose-400",
+      iconWrap: "border-rose-200 bg-rose-50 text-rose-600",
     },
   ];
 
   return (
-    <div className="admin-canvas flex min-h-screen text-white">
-      <main className="admin-main flex min-w-0 flex-1 flex-col px-4 pt-6 pb-12 sm:px-6 lg:pt-8 xl:px-8 2xl:px-10 2xl:pt-10">
+    <div className="flex min-h-screen bg-[#f7f8fb] text-slate-900">
+      <main className="admin-main flex min-w-0 flex-1 flex-col px-4 pt-6 pb-12 sm:px-6 lg:px-10 lg:pt-8">
         <div className="mx-auto w-full max-w-7xl space-y-6">
           {/* Header */}
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <p className="text-[11px] font-semibold tracking-[0.14em] text-blue-400/90 uppercase">
+              <p className="text-[11px] font-semibold tracking-[0.14em] text-blue-600 uppercase">
                 E-CELL NIT SILCHAR / ADMIN OVERVIEW
               </p>
-              <h1 className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                 Admin Command Center
               </h1>
-              <p className="mt-1 text-sm text-slate-400">
-                Platform overview, operations, and analytics
+              <p className="mt-1 text-sm text-slate-500">
+                Platform overview, operations, and analytics.
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300">
+              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700">
                 <span className="h-2 w-2 rounded-full bg-emerald-400" />
                 EIC 2026 Live
               </span>
 
-              <div className="flex rounded-xl border border-white/[0.08] bg-[#0b1222] p-1">
+              <div className="flex rounded-lg border border-slate-200 bg-white p-1">
                 {(["7d", "30d", "90d"] as Range[]).map((r) => (
                   <button
                     key={r}
@@ -648,7 +253,7 @@ export default function AdminDashboardPage() {
                     className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                       range === r
                         ? "bg-blue-600 text-white shadow-sm"
-                        : "text-slate-400 hover:text-white"
+                        : "text-slate-500 hover:text-slate-900"
                     }`}
                   >
                     {RANGE_LABELS[r]}
@@ -660,7 +265,7 @@ export default function AdminDashboardPage() {
                 type="button"
                 onClick={() => void fetchData(range)}
                 disabled={loading}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#0b1222] px-3 py-2 text-xs font-medium text-slate-300 transition-colors hover:border-white/15 hover:text-white disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:text-slate-900 disabled:opacity-50"
               >
                 <RefreshCw
                   size={14}
@@ -672,7 +277,7 @@ export default function AdminDashboardPage() {
               <button
                 type="button"
                 onClick={() => router.push("/dashboard")}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#0b1222] px-3.5 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-white/15 hover:bg-white/[0.05] hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900"
               >
                 <Home size={14} />
                 Back to Dashboard
@@ -680,28 +285,25 @@ export default function AdminDashboardPage() {
             </div>
           </div>
 
-          {/* Hero Welcome Banner */}
-          <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-br from-[#0e1933]/90 via-[#0b1222]/95 to-[#091020] p-6 shadow-[0_14px_45px_rgba(0,0,0,0.38)] sm:p-7">
-            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          {/* Welcome Banner */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="max-w-2xl">
-                <span className="inline-flex items-center rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-1 text-[10px] font-semibold tracking-[0.14em] text-blue-300 uppercase">
-                  OPERATIONS &amp; MODERATION
-                </span>
-                <h2 className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                <h2 className="text-xl font-bold tracking-tight text-slate-900">
                   Welcome back, {firstName}
                 </h2>
-                <p className="mt-2 text-sm leading-relaxed text-slate-400">
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
                   Manage users, review pending blog submissions, coordinate EIC
                   2026 event modules, and track recruitment applications from
                   one unified workspace.
                 </p>
               </div>
 
-              <div className="flex flex-col gap-2.5 sm:flex-row lg:flex-col">
+              <div className="flex flex-col gap-2.5 sm:flex-row">
                 <button
                   type="button"
                   onClick={() => router.push("/admin/blogs")}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_0_22px_rgba(37,99,235,0.35)] transition-colors hover:bg-blue-500"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-500"
                 >
                   <FileText size={16} />
                   {pendingBlogs.length > 0
@@ -712,7 +314,7 @@ export default function AdminDashboardPage() {
                   type="button"
                   onClick={() => void handleExport("applications")}
                   disabled={exporting === "applications"}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] px-5 py-2.5 text-sm font-medium text-slate-200 transition-colors hover:border-white/20 hover:bg-white/[0.08] disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:opacity-50"
                 >
                   <Download size={15} />
                   {exporting === "applications"
@@ -723,10 +325,10 @@ export default function AdminDashboardPage() {
             </div>
           </div>
 
-          {loading && !data && <Spinner />}
+          {loading && !data && <AdminLoader label="Loading analytics..." />}
 
           {error && !data && (
-            <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
               {error}
             </div>
           )}
@@ -740,28 +342,28 @@ export default function AdminDashboardPage() {
                   label="Total Users"
                   value={data.totals.users}
                   subtext={`+${recentSignups} in ${RANGE_FULL_LABELS[range]} · ${adminCount} Admins`}
-                  iconBg="border-blue-500/25 bg-blue-500/10 text-blue-400"
+                  iconBg="border-blue-200 bg-blue-50 text-blue-600"
                 />
                 <KpiCard
                   icon={<UserCog size={18} />}
                   label="Team Members"
                   value={data.totals.teamMembers}
                   subtext={`${pendingBlogs.length} pending blogs · ${data.totals.newsletter} newsletter`}
-                  iconBg="border-amber-500/25 bg-amber-500/10 text-amber-400"
+                  iconBg="border-amber-200 bg-amber-50 text-amber-600"
                 />
                 <KpiCard
                   icon={<MessageSquare size={18} />}
                   label="Unread Queries"
                   value={data.totals.unreadQueries}
                   subtext={`${data.totals.queries} total contact messages · ${data.queries.last7d} last 7d`}
-                  iconBg="border-cyan-500/25 bg-cyan-500/10 text-cyan-400"
+                  iconBg="border-cyan-200 bg-cyan-50 text-cyan-600"
                 />
                 <KpiCard
                   icon={<ClipboardList size={18} />}
                   label="Recruitment Apps"
                   value={data.totals.applications}
                   subtext={`${data.recruitment.submitted} submitted · ${data.recruitment.draft} drafts`}
-                  iconBg="border-purple-500/25 bg-purple-500/10 text-purple-400"
+                  iconBg="border-purple-200 bg-purple-50 text-purple-600"
                 />
               </div>
 
@@ -770,8 +372,8 @@ export default function AdminDashboardPage() {
                 {/* Quick Access */}
                 <div className="xl:col-span-7">
                   <div className="mb-3 flex items-center justify-between">
-                    <h2 className="text-[11px] font-semibold tracking-[0.14em] text-slate-400 uppercase">
-                      QUICK ACCESS
+                    <h2 className="text-base font-semibold text-slate-900">
+                      Quick access
                     </h2>
                   </div>
                   <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
@@ -780,23 +382,23 @@ export default function AdminDashboardPage() {
                         key={item.title}
                         type="button"
                         onClick={() => router.push(item.href)}
-                        className="group rounded-2xl border border-white/[0.07] bg-[#0b1222]/90 p-5 text-left transition-all hover:border-blue-500/35 hover:bg-[#0e172c]"
+                        className="group rounded-lg border border-slate-200 bg-white p-5 text-left transition-colors hover:border-slate-300 hover:bg-slate-50"
                       >
                         <div className="flex items-center justify-between">
                           <span
-                            className={`flex h-9 w-9 items-center justify-center rounded-xl border ${item.iconWrap}`}
+                            className={`flex h-9 w-9 items-center justify-center rounded-lg border ${item.iconWrap}`}
                           >
                             {item.icon}
                           </span>
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 transition-colors group-hover:text-blue-400">
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition-colors group-hover:text-blue-600">
                             Open
                             <ArrowRight size={13} />
                           </span>
                         </div>
-                        <h3 className="mt-4 text-sm font-semibold text-white">
+                        <h3 className="mt-4 text-sm font-semibold text-slate-900">
                           {item.title}
                         </h3>
-                        <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                        <p className="mt-1 text-xs leading-relaxed text-slate-500">
                           {item.description}
                         </p>
                       </button>
@@ -807,24 +409,24 @@ export default function AdminDashboardPage() {
                 {/* Attention Needed */}
                 <div className="xl:col-span-5">
                   <div className="mb-3 flex items-center justify-between">
-                    <h2 className="text-[11px] font-semibold tracking-[0.14em] text-slate-400 uppercase">
-                      ATTENTION NEEDED
+                    <h2 className="text-base font-semibold text-slate-900">
+                      Needs attention
                     </h2>
                   </div>
-                  <div className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.07] bg-[#0b1222]/90">
+                  <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
                     {pendingBlogs.slice(0, 2).map((b) => (
                       <div
                         key={b.id}
                         className="flex items-start justify-between gap-3 p-4 sm:p-5"
                       >
                         <div className="min-w-0">
-                          <span className="inline-flex rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider text-amber-300 uppercase">
-                            BLOG PENDING
+                          <span className="inline-flex rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-700">
+                            Blog pending
                           </span>
-                          <p className="mt-2 truncate text-sm font-semibold text-white">
+                          <p className="mt-2 truncate text-sm font-semibold text-slate-900">
                             {b.title ?? "Untitled submission"}
                           </p>
-                          <p className="mt-0.5 truncate text-xs text-slate-400">
+                          <p className="mt-0.5 truncate text-xs text-slate-500">
                             {b.writerName
                               ? `by ${b.writerName}`
                               : "Awaiting editorial review"}
@@ -833,7 +435,7 @@ export default function AdminDashboardPage() {
                         <button
                           type="button"
                           onClick={() => router.push("/admin/blogs")}
-                          className="shrink-0 rounded-xl border border-white/[0.1] bg-[#070d1b] px-3 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-blue-500/40 hover:text-white"
+                          className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
                         >
                           Review
                         </button>
@@ -843,21 +445,21 @@ export default function AdminDashboardPage() {
                     {data.queries.unread > 0 && (
                       <div className="flex items-start justify-between gap-3 p-4 sm:p-5">
                         <div className="min-w-0">
-                          <span className="inline-flex rounded-full border border-blue-500/30 bg-blue-500/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider text-blue-300 uppercase">
-                            UNREAD QUERY
+                          <span className="inline-flex rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-medium text-blue-700">
+                            Unread query
                           </span>
-                          <p className="mt-2 text-sm font-semibold text-white">
+                          <p className="mt-2 text-sm font-semibold text-slate-900">
                             {data.queries.unread} unread contact{" "}
                             {data.queries.unread === 1 ? "query" : "queries"}
                           </p>
-                          <p className="mt-0.5 text-xs text-slate-400">
+                          <p className="mt-0.5 text-xs text-slate-500">
                             {data.queries.last7d} received in last 7 days
                           </p>
                         </div>
                         <button
                           type="button"
                           onClick={() => router.push("/admin/messages")}
-                          className="shrink-0 rounded-xl border border-white/[0.1] bg-[#070d1b] px-3 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-blue-500/40 hover:text-white"
+                          className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
                         >
                           Reply
                         </button>
@@ -867,13 +469,13 @@ export default function AdminDashboardPage() {
                     {data.recruitment.draft > 0 && (
                       <div className="flex items-start justify-between gap-3 p-4 sm:p-5">
                         <div className="min-w-0">
-                          <span className="inline-flex rounded-full border border-purple-500/30 bg-purple-500/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider text-purple-300 uppercase">
-                            RECRUITMENT
+                          <span className="inline-flex rounded-full border border-purple-200 bg-purple-50 px-2.5 py-0.5 text-[11px] font-medium text-purple-600">
+                            Recruitment
                           </span>
-                          <p className="mt-2 text-sm font-semibold text-white">
+                          <p className="mt-2 text-sm font-semibold text-slate-900">
                             {data.recruitment.draft} draft applications
                           </p>
-                          <p className="mt-0.5 text-xs text-slate-400">
+                          <p className="mt-0.5 text-xs text-slate-500">
                             {data.recruitment.submitted} submitted ·{" "}
                             {data.recruitment.tech} tech
                           </p>
@@ -881,7 +483,7 @@ export default function AdminDashboardPage() {
                         <button
                           type="button"
                           onClick={() => router.push("/admin/recruitment")}
-                          className="shrink-0 rounded-xl border border-white/[0.1] bg-[#070d1b] px-3 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-blue-500/40 hover:text-white"
+                          className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
                         >
                           View
                         </button>
@@ -891,13 +493,13 @@ export default function AdminDashboardPage() {
                     {data.emails.failed > 0 && (
                       <div className="flex items-start justify-between gap-3 p-4 sm:p-5">
                         <div className="min-w-0">
-                          <span className="inline-flex rounded-full border border-red-500/30 bg-red-500/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider text-red-300 uppercase">
-                            EMAILS
+                          <span className="inline-flex rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-[11px] font-medium text-red-700">
+                            Emails
                           </span>
-                          <p className="mt-2 text-sm font-semibold text-white">
+                          <p className="mt-2 text-sm font-semibold text-slate-900">
                             {data.emails.failed} failed email deliveries
                           </p>
-                          <p className="mt-0.5 text-xs text-slate-400">
+                          <p className="mt-0.5 text-xs text-slate-500">
                             {data.emails.sent} sent across{" "}
                             {data.emails.campaigns} campaigns
                           </p>
@@ -905,7 +507,7 @@ export default function AdminDashboardPage() {
                         <button
                           type="button"
                           onClick={() => router.push("/admin/email")}
-                          className="shrink-0 rounded-xl border border-white/[0.1] bg-[#070d1b] px-3 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-blue-500/40 hover:text-white"
+                          className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
                         >
                           Inspect
                         </button>
@@ -915,20 +517,20 @@ export default function AdminDashboardPage() {
                     {usersWithoutDept > 0 && (
                       <div className="flex items-start justify-between gap-3 p-4 sm:p-5">
                         <div className="min-w-0">
-                          <span className="inline-flex rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider text-amber-300 uppercase">
-                            USERS
+                          <span className="inline-flex rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-700">
+                            Users
                           </span>
-                          <p className="mt-2 text-sm font-semibold text-white">
+                          <p className="mt-2 text-sm font-semibold text-slate-900">
                             {usersWithoutDept} users without department
                           </p>
-                          <p className="mt-0.5 text-xs text-slate-400">
+                          <p className="mt-0.5 text-xs text-slate-500">
                             Assign departments in User Management
                           </p>
                         </div>
                         <button
                           type="button"
                           onClick={() => router.push("/admin/users")}
-                          className="shrink-0 rounded-xl border border-white/[0.1] bg-[#070d1b] px-3 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-blue-500/40 hover:text-white"
+                          className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
                         >
                           Assign
                         </button>
@@ -940,7 +542,7 @@ export default function AdminDashboardPage() {
                       data.recruitment.draft === 0 &&
                       data.emails.failed === 0 &&
                       usersWithoutDept === 0 && (
-                        <div className="flex items-center gap-3 p-6 text-sm text-emerald-400">
+                        <div className="flex items-center gap-3 p-6 text-sm text-emerald-600">
                           <CheckCircle2 size={18} />
                           <span>All clear. Nothing needs attention.</span>
                         </div>
@@ -955,31 +557,31 @@ export default function AdminDashboardPage() {
                   icon={<Mail size={16} />}
                   label="Newsletter"
                   value={data.totals.newsletter}
-                  accent="text-cyan-400"
+                  accent="text-cyan-600"
                 />
                 <CompactKpiCard
                   icon={<Star size={16} />}
                   label="Avg Rating"
                   value={data.feedback.averageRating}
-                  accent="text-yellow-400"
+                  accent="text-yellow-600"
                 />
                 <CompactKpiCard
                   icon={<MessageSquare size={16} />}
                   label="Total Queries"
                   value={data.totals.queries}
-                  accent="text-blue-400"
+                  accent="text-blue-600"
                 />
                 <CompactKpiCard
                   icon={<Calendar size={16} />}
                   label="Feedback Entries"
                   value={data.totals.feedback}
-                  accent="text-emerald-400"
+                  accent="text-emerald-600"
                 />
               </div>
 
               {/* Signups */}
               <SectionTitle>Signups ({RANGE_FULL_LABELS[range]})</SectionTitle>
-              <div className="rounded-2xl border border-white/[0.07] bg-[#0b1222]/90 p-5">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5">
                 {data.signups.length === 0 ? (
                   <EmptyNote text="No signup data." />
                 ) : (
@@ -989,8 +591,8 @@ export default function AdminDashboardPage() {
 
               {/* Two column: domain donut + department bars */}
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <div className="rounded-2xl border border-white/[0.07] bg-[#0b1222]/90 p-5">
-                  <h3 className="mb-3 text-sm font-semibold text-white">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                  <h3 className="mb-3 text-sm font-semibold text-slate-900">
                     Users by email domain
                   </h3>
                   {data.usersByDomain.length === 0 ? (
@@ -1004,8 +606,8 @@ export default function AdminDashboardPage() {
                     />
                   )}
                 </div>
-                <div className="rounded-2xl border border-white/[0.07] bg-[#0b1222]/90 p-5">
-                  <h3 className="mb-3 text-sm font-semibold text-white">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                  <h3 className="mb-3 text-sm font-semibold text-slate-900">
                     Users by department
                   </h3>
                   {data.usersByDepartment.every((d) => d.count === 0) ? (
@@ -1028,30 +630,30 @@ export default function AdminDashboardPage() {
                   icon={<ClipboardList size={16} />}
                   label="Draft"
                   value={data.recruitment.draft}
-                  accent="text-slate-400"
+                  accent="text-slate-500"
                 />
                 <CompactKpiCard
                   icon={<ClipboardList size={16} />}
                   label="Submitted"
                   value={data.recruitment.submitted}
-                  accent="text-emerald-400"
+                  accent="text-emerald-600"
                 />
                 <CompactKpiCard
                   icon={<ClipboardList size={16} />}
                   label="Tech"
                   value={data.recruitment.tech}
-                  accent="text-blue-400"
+                  accent="text-blue-600"
                 />
                 <CompactKpiCard
                   icon={<ClipboardList size={16} />}
                   label="Other"
                   value={data.recruitment.other}
-                  accent="text-purple-400"
+                  accent="text-purple-600"
                 />
               </div>
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <div className="rounded-2xl border border-white/[0.07] bg-[#0b1222]/90 p-5">
-                  <h3 className="mb-3 text-sm font-semibold text-white">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                  <h3 className="mb-3 text-sm font-semibold text-slate-900">
                     By tech domain
                   </h3>
                   {data.recruitment.byDomain.length === 0 ? (
@@ -1065,8 +667,8 @@ export default function AdminDashboardPage() {
                     />
                   )}
                 </div>
-                <div className="rounded-2xl border border-white/[0.07] bg-[#0b1222]/90 p-5">
-                  <h3 className="mb-3 text-sm font-semibold text-white">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                  <h3 className="mb-3 text-sm font-semibold text-slate-900">
                     By team selection
                   </h3>
                   {data.recruitment.byTeam.length === 0 ? (
@@ -1081,8 +683,8 @@ export default function AdminDashboardPage() {
                   )}
                 </div>
               </div>
-              <div className="rounded-2xl border border-white/[0.07] bg-[#0b1222]/90 p-5">
-                <h3 className="mb-3 text-sm font-semibold text-white">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                <h3 className="mb-3 text-sm font-semibold text-slate-900">
                   Applications by department
                 </h3>
                 {data.recruitment.byDepartment.every((d) => d.count === 0) ? (
@@ -1099,7 +701,7 @@ export default function AdminDashboardPage() {
 
               {/* Events */}
               <SectionTitle>Events</SectionTitle>
-              <div className="rounded-2xl border border-white/[0.07] bg-[#0b1222]/90 p-5">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5">
                 {data.events.length === 0 ? (
                   <EmptyNote text="No data." />
                 ) : (
@@ -1107,12 +709,12 @@ export default function AdminDashboardPage() {
                     {data.events.map((e) => (
                       <div
                         key={e.event}
-                        className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-[#070d1b] px-4 py-3"
+                        className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-4 py-3"
                       >
-                        <span className="text-sm font-medium text-white">
+                        <span className="text-sm font-medium text-slate-900">
                           {e.event}
                         </span>
-                        <div className="flex gap-4 text-xs text-slate-400">
+                        <div className="flex gap-4 text-xs text-slate-500">
                           <span>Teams: {e.teams}</span>
                           <span>People: {e.people}</span>
                         </div>
@@ -1129,27 +731,27 @@ export default function AdminDashboardPage() {
                   icon={<MessageSquare size={16} />}
                   label="Read"
                   value={data.queries.read}
-                  accent="text-emerald-400"
+                  accent="text-emerald-600"
                 />
                 <CompactKpiCard
                   icon={<MessageSquare size={16} />}
                   label="Unread"
                   value={data.queries.unread}
-                  accent="text-amber-400"
+                  accent="text-amber-600"
                 />
                 <CompactKpiCard
                   icon={<MessageSquare size={16} />}
                   label="Last 7 days"
                   value={data.queries.last7d}
-                  accent="text-blue-400"
+                  accent="text-blue-600"
                 />
               </div>
 
               {/* Feedback */}
               <SectionTitle>Feedback</SectionTitle>
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <div className="rounded-2xl border border-white/[0.07] bg-[#0b1222]/90 p-5">
-                  <h3 className="mb-3 text-sm font-semibold text-white">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                  <h3 className="mb-3 text-sm font-semibold text-slate-900">
                     Rating distribution
                   </h3>
                   {data.feedback.byRating.every((r) => r.count === 0) ? (
@@ -1163,8 +765,8 @@ export default function AdminDashboardPage() {
                     />
                   )}
                 </div>
-                <div className="rounded-2xl border border-white/[0.07] bg-[#0b1222]/90 p-5">
-                  <h3 className="mb-3 text-sm font-semibold text-white">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                  <h3 className="mb-3 text-sm font-semibold text-slate-900">
                     Sentiment
                   </h3>
                   {data.feedback.sentiment.length === 0 ? (
@@ -1187,19 +789,19 @@ export default function AdminDashboardPage() {
                   icon={<Mail size={16} />}
                   label="Campaigns"
                   value={data.emails.campaigns}
-                  accent="text-blue-400"
+                  accent="text-blue-600"
                 />
                 <CompactKpiCard
                   icon={<Mail size={16} />}
                   label="Sent"
                   value={data.emails.sent}
-                  accent="text-emerald-400"
+                  accent="text-emerald-600"
                 />
                 <CompactKpiCard
                   icon={<Mail size={16} />}
                   label="Failed"
                   value={data.emails.failed}
-                  accent="text-red-400"
+                  accent="text-red-600"
                 />
               </div>
 
@@ -1207,21 +809,21 @@ export default function AdminDashboardPage() {
               <SectionTitle>
                 Contacts by department (unique emails)
               </SectionTitle>
-              <div className="overflow-hidden rounded-2xl border border-white/[0.07] bg-[#0b1222]/90">
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
                 <table className="w-full text-sm">
-                  <thead className="border-b border-white/[0.06] bg-[#080e1d]">
-                    <tr className="text-left text-[11px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
+                  <thead className="border-b border-slate-200 bg-slate-50">
+                    <tr className="text-left text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
                       <th className="px-5 py-3">Department</th>
                       <th className="px-5 py-3 text-right">Contacts</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.05]">
+                  <tbody className="divide-y divide-slate-100">
                     {data.contactsByDepartment.map((d) => (
                       <tr
                         key={d.department}
-                        className="transition-colors hover:bg-white/[0.02]"
+                        className="transition-colors hover:bg-slate-50"
                       >
-                        <td className="px-5 py-3 text-slate-300">
+                        <td className="px-5 py-3 text-slate-700">
                           {DEPARTMENT_LABELS[
                             d.department as keyof typeof DEPARTMENT_LABELS
                           ] ?? d.department}{" "}
@@ -1229,7 +831,7 @@ export default function AdminDashboardPage() {
                             ({d.department})
                           </span>
                         </td>
-                        <td className="px-5 py-3 text-right font-semibold text-white">
+                        <td className="px-5 py-3 text-right font-semibold text-slate-900">
                           {d.count}
                         </td>
                       </tr>
@@ -1240,15 +842,15 @@ export default function AdminDashboardPage() {
 
               {/* Roles */}
               <SectionTitle>Users by role</SectionTitle>
-              <div className="rounded-2xl border border-white/[0.07] bg-[#0b1222]/90 p-5">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5">
                 <div className="flex flex-wrap gap-3">
                   {data.usersByRole.map((r) => (
                     <div
                       key={r.role}
-                      className="rounded-xl border border-white/[0.08] bg-[#070d1b] px-4 py-2 text-sm"
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-sm"
                     >
-                      <span className="text-slate-400">{r.role}: </span>
-                      <span className="font-semibold text-white">
+                      <span className="text-slate-500">{r.role}: </span>
+                      <span className="font-semibold text-slate-900">
                         {r.count}
                       </span>
                     </div>
@@ -1265,7 +867,7 @@ export default function AdminDashboardPage() {
                     type="button"
                     onClick={() => void handleExport(t)}
                     disabled={exporting === t}
-                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_0_16px_rgba(37,99,235,0.28)] transition-colors hover:bg-blue-500 disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-500 disabled:opacity-50"
                   >
                     <Download size={16} />
                     {exporting === t ? "Exporting..." : `Export ${t}.csv`}
@@ -1278,7 +880,7 @@ export default function AdminDashboardPage() {
                 <button
                   type="button"
                   onClick={() => router.push("/dashboard")}
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#0b1222] px-5 py-2.5 text-sm font-medium text-slate-200 transition-colors hover:border-white/15 hover:bg-white/[0.06] hover:text-white"
+                  className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900"
                 >
                   <Home size={16} />
                   Back to Dashboard

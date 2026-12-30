@@ -143,8 +143,8 @@ export default function AdminRecruitmentPage() {
         value: (app) => `${app.name} ${app.email}`,
         render: (app) => (
           <div>
-            <p className="font-semibold text-white">{app.name}</p>
-            <p className="text-xs text-slate-400">{app.email}</p>
+            <p className="font-semibold text-slate-900">{app.name}</p>
+            <p className="text-xs text-slate-500">{app.email}</p>
           </div>
         ),
       },
@@ -153,7 +153,7 @@ export default function AdminRecruitmentPage() {
         header: "Scholar ID",
         value: (app) => app.scholarId,
         render: (app) => (
-          <span className="font-mono text-xs text-slate-300">
+          <span className="font-mono text-xs text-slate-700">
             {app.scholarId}
           </span>
         ),
@@ -166,8 +166,8 @@ export default function AdminRecruitmentPage() {
           <span
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${
               app.type === "TECH"
-                ? "border-blue-500/30 bg-blue-500/15 text-blue-300"
-                : "border-purple-500/30 bg-purple-500/15 text-purple-300"
+                ? "border-blue-200 bg-blue-50 text-blue-700"
+                : "border-purple-200 bg-purple-50 text-purple-600"
             }`}
           >
             {app.type === "TECH" ? (
@@ -185,10 +185,10 @@ export default function AdminRecruitmentPage() {
         value: (app) => app.status,
         render: (app) => (
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold tracking-wider uppercase ${
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
               app.status === "SUBMITTED"
-                ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
-                : "border-amber-500/30 bg-amber-500/15 text-amber-300"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                : "border-amber-200 bg-amber-50 text-amber-700"
             }`}
           >
             <span
@@ -196,7 +196,7 @@ export default function AdminRecruitmentPage() {
                 app.status === "SUBMITTED" ? "bg-emerald-400" : "bg-amber-400"
               }`}
             />
-            {app.status}
+            {app.status === "SUBMITTED" ? "Submitted" : "Draft"}
           </span>
         ),
       },
@@ -205,7 +205,7 @@ export default function AdminRecruitmentPage() {
         header: "Applied",
         value: (app) => app.createdAt,
         render: (app) => (
-          <span className="text-xs whitespace-nowrap text-slate-400">
+          <span className="text-xs whitespace-nowrap text-slate-500">
             {formatAppliedDate(app.createdAt)}
           </span>
         ),
@@ -218,7 +218,7 @@ export default function AdminRecruitmentPage() {
         render: (app) => (
           <Link
             href={`/admin/recruitment/${app.id}`}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-blue-500/30 bg-blue-600/15 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-blue-300 transition-colors hover:bg-blue-600/25"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-blue-700 transition-colors hover:bg-blue-100"
           >
             <Eye className="h-3.5 w-3.5" />
             View
@@ -232,7 +232,7 @@ export default function AdminRecruitmentPage() {
   const teamSelectEl = (
     <select
       aria-label="Filter by team"
-      className="rounded-xl border border-white/[0.08] bg-[#070d1b] px-3.5 py-2 text-xs text-white transition-colors outline-none focus:border-blue-500/60"
+      className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 transition-colors outline-none focus:border-blue-500"
       value={teamFilter}
       onChange={(e) => setTeamFilter(e.target.value)}
     >
@@ -258,8 +258,8 @@ export default function AdminRecruitmentPage() {
   );
 
   return (
-    <div className="flex min-h-screen bg-[#050914] bg-[radial-gradient(ellipse_70%_45%_at_50%_100%,rgba(30,64,175,0.12),transparent)] text-white">
-      <main className="admin-main min-w-0 flex-1 px-4 pt-20 pb-12 sm:px-6 lg:px-8 lg:pt-8 xl:px-10">
+    <div className="flex min-h-screen bg-[#f7f8fb] text-slate-900">
+      <main className="admin-main min-w-0 flex-1 px-4 pt-6 pb-12 sm:px-6 lg:px-10 lg:pt-8">
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -268,13 +268,13 @@ export default function AdminRecruitmentPage() {
           {/* Header */}
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="text-[11px] font-semibold tracking-[0.14em] text-blue-400/90 uppercase">
+              <p className="text-[11px] font-semibold tracking-[0.14em] text-blue-600 uppercase">
                 ADMIN / RECRUITMENT
               </p>
-              <h1 className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                 Recruitment Applications
               </h1>
-              <p className="mt-1 text-sm text-slate-400">
+              <p className="mt-1 text-sm text-slate-500">
                 {total} total applications · {submittedCount} submitted ·{" "}
                 {draftCount} drafts
               </p>
@@ -286,7 +286,7 @@ export default function AdminRecruitmentPage() {
                 type="button"
                 onClick={handleHeaderExport}
                 disabled={filteredApplications.length === 0}
-                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-blue-600/20 transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex h-9 items-center gap-2 rounded-lg bg-blue-600 px-4 text-[13px] font-medium text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Download size={14} />
                 Export CSV
@@ -295,7 +295,7 @@ export default function AdminRecruitmentPage() {
           </div>
 
           {/* DataTable */}
-          <div className="rounded-2xl border border-white/[0.07] bg-[#0b1222]/95">
+          <div>
             <DataTable
               columns={columns}
               rows={filteredApplications}
@@ -312,7 +312,7 @@ export default function AdminRecruitmentPage() {
                     <Filter className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
                     <select
                       aria-label="Filter by type"
-                      className="appearance-none rounded-xl border border-white/[0.08] bg-[#070d1b] py-2 pr-4 pl-8 text-xs text-white transition-colors outline-none focus:border-blue-500/60"
+                      className="appearance-none rounded-lg border border-slate-200 bg-white py-2 pr-4 pl-8 text-xs text-slate-900 transition-colors outline-none focus:border-blue-500"
                       value={filterType}
                       onChange={(e) => setFilterType(e.target.value)}
                     >
@@ -324,7 +324,7 @@ export default function AdminRecruitmentPage() {
 
                   <select
                     aria-label="Filter by status"
-                    className="appearance-none rounded-xl border border-white/[0.08] bg-[#070d1b] px-3 py-2 text-xs text-white transition-colors outline-none focus:border-blue-500/60"
+                    className="appearance-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 transition-colors outline-none focus:border-blue-500"
                     value={filterStatus}
                     onChange={(e) => setFilterStatus(e.target.value)}
                   >

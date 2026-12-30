@@ -13,6 +13,7 @@ import AuthBackground from "@/components/Auth/AuthBackground";
 import GoogleButton from "@/components/Auth/GoogleButton";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/axios";
+import { firstZodError, loginFormSchema } from "@/lib/validation";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -26,12 +27,19 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const parsed = loginFormSchema.safeParse({ email, password });
+    if (!parsed.success) {
+      toast.error(firstZodError(parsed.error));
+      return;
+    }
+
     setIsLoading(true);
 
     try {
       const res = await api.post("/auth/login", {
-        email: email.trim().toLowerCase(),
-        password,
+        email: parsed.data.email,
+        password: parsed.data.password,
       });
 
       const { accessToken, user } = res.data.data;

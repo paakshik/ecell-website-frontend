@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { getAccessToken } from "@/lib/token";
 import { motion, AnimatePresence } from "framer-motion";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { useState, useEffect, useCallback, useMemo } from "react";
@@ -351,9 +352,13 @@ export default function RegisterPage() {
     const checkRegistration = async () => {
       setCheckingRegistration(true);
       try {
+        const token = getAccessToken();
         const res = await fetch(`${API_BASE}${currentEvent.apiPath}/check`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
           body: JSON.stringify({ branch }),
         });
         const data = (await res.json()) as {

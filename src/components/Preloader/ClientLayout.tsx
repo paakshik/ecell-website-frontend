@@ -13,9 +13,11 @@ export default function ClientLayout({
 }) {
   const pathname = usePathname();
   const isEicRoute = pathname?.startsWith("/EIC-2026");
+  const isAdminRoute = pathname?.startsWith("/admin");
 
-  // For EIC routes, start with showContent=false so we can show our custom loader.
-  const [showContent, setShowContent] = useState(false);
+  // Admin pages use AdminLoader (in AdminGuard / admin/loading.tsx) and must
+  // not show the public site Preloader. Non-admin routes keep the old flow.
+  const [showContent, setShowContent] = useState(isAdminRoute ?? false);
 
   useEffect(() => {
     if (isEicRoute) {
@@ -27,6 +29,13 @@ export default function ClientLayout({
     }
   }, [isEicRoute]);
 
+  // Reveal admin content immediately; AdminLoader handles the loading state.
+  useEffect(() => {
+    if (isAdminRoute) {
+      setShowContent(true);
+    }
+  }, [isAdminRoute]);
+
   // Called by the global Preloader when its animation is fully done
   const handlePreloaderDone = () => {
     setShowContent(true);
@@ -34,8 +43,10 @@ export default function ClientLayout({
 
   return (
     <>
-      {/* 1. Global Preloader for non-EIC routes */}
-      {!isEicRoute && <Preloader onDone={handlePreloaderDone} />}
+      {/* 1. Global Preloader for public routes only (not EIC, not admin) */}
+      {!isEicRoute && !isAdminRoute && (
+        <Preloader onDone={handlePreloaderDone} />
+      )}
 
       {/* 2. Custom Preloader for EIC routes */}
       {isEicRoute && !showContent && (

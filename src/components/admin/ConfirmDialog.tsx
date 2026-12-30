@@ -28,22 +28,22 @@ const VARIANT_STYLES: Record<
   { iconWrap: string; button: string }
 > = {
   danger: {
-    iconWrap: "border border-red-500/30 bg-red-500/15 text-red-400",
+    iconWrap: "border border-red-200 bg-red-50 text-red-600",
     button:
       "bg-red-600 text-white shadow-[0_0_18px_rgba(220,38,38,0.3)] hover:bg-red-500",
   },
   primary: {
-    iconWrap: "border border-blue-500/30 bg-blue-500/15 text-blue-400",
+    iconWrap: "border border-blue-200 bg-blue-50 text-blue-600",
     button:
       "bg-blue-600 text-white shadow-[0_0_18px_rgba(37,99,235,0.35)] hover:bg-blue-500",
   },
   success: {
-    iconWrap: "border border-emerald-500/30 bg-emerald-500/15 text-emerald-400",
+    iconWrap: "border border-emerald-200 bg-emerald-50 text-emerald-600",
     button:
       "bg-emerald-600 text-white shadow-[0_0_18px_rgba(16,185,129,0.3)] hover:bg-emerald-500",
   },
   warning: {
-    iconWrap: "border border-amber-500/30 bg-amber-500/15 text-amber-400",
+    iconWrap: "border border-amber-200 bg-amber-50 text-amber-600",
     button:
       "bg-amber-600 text-white shadow-[0_0_18px_rgba(217,119,6,0.3)] hover:bg-amber-500",
   },
@@ -88,7 +88,7 @@ export default function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-md"
       onClick={() => {
         if (!loading) onCancel();
       }}
@@ -98,7 +98,7 @@ export default function ConfirmDialog({
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl border border-white/[0.09] bg-[#0b1222] p-6 text-center shadow-[0_24px_60px_rgba(0,0,0,0.65)]"
+        className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-[0_24px_60px_rgba(0,0,0,0.65)]"
       >
         <div className="mb-4 flex justify-center">
           <div
@@ -108,10 +108,10 @@ export default function ConfirmDialog({
           </div>
         </div>
 
-        <h3 className="mb-2 text-lg font-semibold tracking-tight text-white">
+        <h3 className="mb-2 text-lg font-semibold tracking-tight text-slate-900">
           {title}
         </h3>
-        <div className="mb-6 text-sm leading-relaxed text-slate-400">
+        <div className="mb-6 text-sm leading-relaxed text-slate-500">
           {message}
         </div>
 
@@ -120,7 +120,7 @@ export default function ConfirmDialog({
             type="button"
             onClick={onCancel}
             disabled={loading}
-            className="rounded-xl border border-white/[0.1] bg-[#070d1b] px-4 py-2 text-sm font-medium text-slate-300 transition-colors hover:border-white/20 hover:bg-white/[0.05] hover:text-white disabled:opacity-50"
+            className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50"
           >
             {cancelLabel}
           </button>

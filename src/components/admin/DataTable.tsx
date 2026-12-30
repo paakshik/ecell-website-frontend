@@ -153,8 +153,8 @@ export default function DataTable<T>({
   };
 
   return (
-    <div className="w-full overflow-hidden rounded-2xl border border-white/[0.07] bg-[#0b1222]/90 shadow-[0_12px_40px_rgba(0,0,0,0.35)]">
-      <div className="flex flex-col gap-3 border-b border-white/[0.06] bg-[#080e1d] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+    <div className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_12px_40px_rgba(0,0,0,0.35)]">
+      <div className="flex flex-col gap-3 border-b border-slate-100 bg-slate-50 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div className="relative w-full sm:max-w-xs">
           <Search
             className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-500"
@@ -165,7 +165,7 @@ export default function DataTable<T>({
             placeholder={searchPlaceholder}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-xl border border-white/[0.08] bg-[#070d1b] py-2 pr-4 pl-10 text-sm text-white placeholder-slate-500 transition-all outline-none focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/15"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-4 pl-10 text-sm text-slate-900 placeholder-slate-500 transition-all outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-200"
           />
         </div>
 
@@ -175,7 +175,7 @@ export default function DataTable<T>({
             type="button"
             onClick={handleExport}
             disabled={sortedRows.length === 0}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#0e172c] px-3.5 py-2 text-xs font-semibold text-slate-300 transition-colors hover:border-white/15 hover:bg-white/[0.06] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Download size={14} />
             Export CSV
@@ -184,11 +184,11 @@ export default function DataTable<T>({
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center py-16 text-slate-400">
-          <Loader2 className="h-7 w-7 animate-spin text-blue-400" />
+        <div className="flex items-center justify-center py-16 text-slate-500">
+          <Loader2 className="h-7 w-7 animate-spin text-blue-600" />
         </div>
       ) : error ? (
-        <div className="px-4 py-10 text-center text-sm text-red-400">
+        <div className="px-4 py-10 text-center text-sm text-red-600">
           {error}
         </div>
       ) : sortedRows.length === 0 ? (
@@ -199,7 +199,7 @@ export default function DataTable<T>({
         <>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-              <thead className="border-b border-white/[0.06] bg-[#080e1d]">
+              <thead className="border-b border-slate-100 bg-slate-50">
                 <tr>
                   {columns.map((column) => {
                     const canSort =
@@ -209,22 +209,22 @@ export default function DataTable<T>({
                       <th
                         key={column.id}
                         scope="col"
-                        className={`px-4 py-3.5 text-[11px] font-semibold tracking-[0.12em] whitespace-nowrap text-slate-400 uppercase ${column.headerClassName ?? ""}`}
+                        className={`px-4 py-3.5 text-[11px] font-semibold tracking-[0.12em] whitespace-nowrap text-slate-500 uppercase ${column.headerClassName ?? ""}`}
                       >
                         {canSort ? (
                           <button
                             type="button"
                             onClick={() => toggleSort(column)}
-                            className="inline-flex items-center gap-1.5 transition-colors hover:text-white"
+                            className="inline-flex items-center gap-1.5 transition-colors hover:text-slate-900"
                           >
                             {column.header}
                             {isSorted ? (
                               sortDir === "asc" ? (
-                                <ArrowUp size={13} className="text-blue-400" />
+                                <ArrowUp size={13} className="text-blue-600" />
                               ) : (
                                 <ArrowDown
                                   size={13}
-                                  className="text-blue-400"
+                                  className="text-blue-600"
                                 />
                               )
                             ) : (
@@ -242,14 +242,14 @@ export default function DataTable<T>({
                   })}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.05]">
+              <tbody className="divide-y divide-slate-100">
                 {pageRows.map((row, index) => {
                   const rowId = getRowId(row, startIndex + index);
                   const expanded =
                     expandedRowId === rowId && Boolean(renderExpandedRow);
                   return (
                     <Fragment key={rowId}>
-                      <tr className="transition-colors hover:bg-white/[0.025]">
+                      <tr className="transition-colors hover:bg-slate-50">
                         {columns.map((column) => (
                           <td
                             key={column.id}
@@ -262,7 +262,7 @@ export default function DataTable<T>({
                         ))}
                       </tr>
                       {expanded && renderExpandedRow && (
-                        <tr className="bg-[#080e1d]/75">
+                        <tr className="bg-slate-100">
                           <td
                             colSpan={columns.length}
                             className="px-4 py-4 sm:px-6"
@@ -278,14 +278,14 @@ export default function DataTable<T>({
             </table>
           </div>
 
-          <div className="flex flex-col gap-3 border-t border-white/[0.06] bg-[#080e1d]/60 px-4 py-3 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div className="flex flex-col gap-3 border-t border-slate-100 bg-slate-50 px-4 py-3 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <p>
               Showing{" "}
-              <span className="font-medium text-slate-200">
+              <span className="font-medium text-slate-700">
                 {sortedRows.length === 0 ? 0 : startIndex + 1}–{endIndex}
               </span>{" "}
               of{" "}
-              <span className="font-medium text-slate-200">
+              <span className="font-medium text-slate-700">
                 {sortedRows.length}
               </span>
               {sortedRows.length !== rows.length
@@ -294,14 +294,14 @@ export default function DataTable<T>({
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <label className="flex items-center gap-2">
-                <span className="text-slate-400">Rows per page</span>
+                <span className="text-slate-500">Rows per page</span>
                 <select
                   value={pageSize}
                   onChange={(e) => setPageSize(Number(e.target.value))}
-                  className="rounded-lg border border-white/[0.08] bg-[#070d1b] px-2.5 py-1.5 text-xs text-white outline-none focus:border-blue-500/50"
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-blue-400"
                 >
                   {pageSizeOptions.map((size) => (
-                    <option key={size} value={size} className="bg-[#0b1222]">
+                    <option key={size} value={size} className="bg-white">
                       {size}
                     </option>
                   ))}
@@ -313,12 +313,12 @@ export default function DataTable<T>({
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={currentPage <= 1}
                   aria-label="Previous page"
-                  className="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#070d1b] px-2.5 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-white/15 hover:bg-white/[0.05] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   <ChevronLeft size={14} />
                   <span>Previous</span>
                 </button>
-                <span className="min-w-[82px] text-center font-medium text-slate-300">
+                <span className="min-w-[82px] text-center font-medium text-slate-700">
                   Page {currentPage} of {totalPages}
                 </span>
                 <button
@@ -326,7 +326,7 @@ export default function DataTable<T>({
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                   disabled={currentPage >= totalPages}
                   aria-label="Next page"
-                  className="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#070d1b] px-2.5 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-white/15 hover:bg-white/[0.05] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   <span>Next</span>
                   <ChevronRight size={14} />

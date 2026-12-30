@@ -9,6 +9,7 @@ import api from "@/lib/api";
 import dynamic from "next/dynamic";
 import { Eye, Edit3 } from "lucide-react";
 import { sanitizeBlogHtml } from "@/lib/sanitize-blog-html";
+import { blogFormSchema, firstZodError } from "@/lib/validation";
 
 // Lazy load TipTap editors to reduce initial bundle size
 const TipTapEditors = dynamic(
@@ -102,16 +103,14 @@ export default function AddBlogsClient() {
   };
 
   const handlePublish = async () => {
-    if (!title.trim()) {
-      toast.error("Please enter a blog title");
-      return;
-    }
-    if (!intro.trim()) {
-      toast.error("Please write a brief introduction");
-      return;
-    }
-    if (!content.trim()) {
-      toast.error("Please write the main content");
+    const parsed = blogFormSchema.safeParse({
+      title,
+      intro: stripHtml(intro),
+      content: stripHtml(content),
+      tag,
+    });
+    if (!parsed.success) {
+      toast.error(firstZodError(parsed.error));
       return;
     }
     if (!topicImage) {
