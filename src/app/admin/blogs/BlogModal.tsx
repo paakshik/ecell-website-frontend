@@ -88,7 +88,7 @@ export default function BlogModal({
           </button>
         </div>
 
-        <div className="space-y-4 overflow-y-auto p-5 sm:p-6">
+        <div className="admin-modal-scroll space-y-4 overflow-y-auto p-5 sm:p-6">
           {/* Topic Image */}
           <div>
             <label className="mb-1.5 block text-xs font-medium text-slate-500">
@@ -117,7 +117,7 @@ export default function BlogModal({
                     Click to upload an image
                   </span>
                   <span className="text-[11px] text-slate-500">
-                    JPG, PNG, WebP • Max 5MB
+                    JPG, PNG, WebP
                   </span>
                 </>
               )}
@@ -246,7 +246,7 @@ export default function BlogModal({
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-medium text-slate-700 transition-colors hover:text-slate-900 disabled:opacity-50"
+            className="rounded-lg border border-slate-300 bg-slate-50 px-4 py-2 text-xs font-medium text-slate-700 transition-colors hover:border-slate-400 hover:text-slate-900 disabled:opacity-50"
           >
             Cancel
           </button>

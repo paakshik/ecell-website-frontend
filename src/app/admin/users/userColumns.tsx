@@ -1,7 +1,8 @@
-import { Shield, ShieldOff } from "lucide-react";
+import { MoreHorizontal, Shield, ShieldOff } from "lucide-react";
 import type { DataTableColumn } from "@/components/admin/DataTable";
 import { DEPARTMENTS, DEPARTMENT_LABELS } from "@/lib/departments";
-import { formatJoined, getInitials, type ApiUser } from "./userUtils";
+import { useEffect, useRef, useState } from "react";
+import { formatJoined, getInitials, roleLabel, type ApiUser } from "./userUtils";
 
 function getRoleBadge(role: string) {
   switch (role) {
@@ -36,6 +37,94 @@ export interface UserColumnsOptions {
   }) => void;
 }
 
+function UserRowMenu({
+  user,
+  currentUserId,
+  updatingId,
+  onRoleDialog,
+}: {
+  user: ApiUser;
+  currentUserId: string;
+  updatingId: string | null;
+  onRoleDialog: UserColumnsOptions["onRoleDialog"];
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [open]);
+
+  if (user.role === "SUPERADMIN") {
+    return <span className="text-xs text-slate-500 italic">Protected</span>;
+  }
+  if (user.id === currentUserId) {
+    return <span className="text-xs text-slate-500 italic">You</span>;
+  }
+
+  const busy = updatingId === user.id;
+  const canMakeAdmin = user.role !== "ADMIN";
+  const canMakeClient = user.role !== "CLIENT";
+
+  if (!canMakeAdmin && !canMakeClient) return null;
+
+  return (
+    <div ref={ref} className="relative inline-block text-left">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        disabled={busy}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 disabled:opacity-50"
+      >
+        {busy ? (
+          <div className="h-3 w-3 animate-spin rounded-full border border-slate-400/30 border-t-slate-400" />
+        ) : (
+          <MoreHorizontal size={14} />
+        )}
+      </button>
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 z-20 mt-1 w-40 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+        >
+          {canMakeAdmin && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                onRoleDialog({ user, targetRole: "ADMIN" });
+              }}
+              className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900"
+            >
+              Make Admin
+            </button>
+          )}
+          {canMakeClient && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                onRoleDialog({ user, targetRole: "CLIENT" });
+              }}
+              className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900"
+            >
+              Make Member
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function buildUserColumns({
   currentUserId,
   updatingId,
@@ -63,8 +152,8 @@ export function buildUserColumns({
                   {u.name ?? "—"}
                 </p>
                 {isYou && (
-                  <span className="rounded-md border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700 uppercase">
-                    YOU
+                  <span className="rounded-md border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
+                    You
                   </span>
                 )}
               </div>
@@ -90,9 +179,9 @@ export function buildUserColumns({
       value: (u) => u.role,
       render: (u) => (
         <span
-          className={`inline-flex rounded-full border px-3 py-1 text-[11px] font-semibold uppercase ${getRoleBadge(u.role)}`}
+          className={`inline-flex rounded-full border px-3 py-1 text-[11px] font-semibold ${getRoleBadge(u.role)}`}
         >
-          {u.role}
+          {roleLabel(u.role)}
         </span>
       ),
     },
@@ -135,51 +224,8 @@ export function buildUserColumns({
       header: "Actions",
       headerClassName: "text-right",
       className: "text-right",
-      render: (u) => (
-        <div className="flex items-center justify-end gap-2">
-          {u.role === "SUPERADMIN" ? (
-            <span className="text-xs text-slate-500 italic">Protected</span>
-          ) : u.id === currentUserId ? (
-            <span className="text-xs text-slate-500 italic">You</span>
-          ) : (
-            <>
-              {u.role !== "ADMIN" && (
-                <button
-                  type="button"
-                  onClick={() => onRoleDialog({ user: u, targetRole: "ADMIN" })}
-                  disabled={updatingId === u.id}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white transition-all hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {updatingId === u.id ? (
-                    <div className="h-3 w-3 animate-spin rounded-full border border-white/30 border-t-white" />
-                  ) : (
-                    <Shield size={13} />
-                  )}
-                  <span>Make Admin</span>
-                </button>
-              )}
-
-              {u.role !== "CLIENT" && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onRoleDialog({ user: u, targetRole: "CLIENT" })
-                  }
-                  disabled={updatingId === u.id}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition-all hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {updatingId === u.id ? (
-                    <div className="h-3 w-3 animate-spin rounded-full border border-slate-400/30 border-t-slate-400" />
-                  ) : (
-                    <ShieldOff size={13} />
-                  )}
-                  <span>Make Client</span>
-                </button>
-              )}
-            </>
-          )}
-        </div>
-      ),
+      render: (u) => <UserRowMenu user={u} currentUserId={currentUserId} updatingId={updatingId} onRoleDialog={onRoleDialog} />,
     },
+
   ];
 }

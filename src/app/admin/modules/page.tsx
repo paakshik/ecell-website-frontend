@@ -386,7 +386,7 @@ export default function AdminModulesPage() {
             <>
               <div>
                 <p className="text-[11px] font-semibold tracking-[0.14em] text-blue-600 uppercase">
-                  ADMIN / ACTIVE EVENTS
+                  Admin / Active events
                 </p>
                 <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                   Active Events
@@ -444,7 +444,7 @@ export default function AdminModulesPage() {
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <p className="text-[11px] font-semibold tracking-[0.14em] text-blue-600 uppercase">
-                      ADMIN / ACTIVE EVENTS / {selectedEvent.name} MODULES
+                      Admin / Active events / {selectedEvent.name} modules
                     </p>
                     <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                       {selectedEvent.name} — Event Modules

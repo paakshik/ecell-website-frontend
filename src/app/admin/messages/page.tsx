@@ -188,83 +188,73 @@ export default function AdminMessagesPage() {
     return (
       <div
         key={q.id}
-        className={`flex flex-col justify-between rounded-2xl border p-5 transition-colors ${
-          isUnread
-            ? "border-blue-200 bg-white hover:border-blue-300"
-            : "border-slate-200 bg-white hover:border-slate-300"
+        className={`flex flex-col gap-2 px-4 py-3 transition-colors sm:flex-row sm:items-center sm:justify-between ${
+          isUnread ? "bg-blue-50/70" : "bg-white"
         }`}
       >
-        <div>
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <div
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                  isUnread
-                    ? "border border-blue-200 bg-blue-50 text-blue-700"
-                    : "border border-slate-200 bg-slate-50 text-slate-700"
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+              isUnread
+                ? "border border-blue-200 bg-blue-50 text-blue-700"
+                : "border border-slate-200 bg-slate-50 text-slate-700"
+            }`}
+          >
+            {initialFor(q.name, q.email)}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <p
+                className={`truncate text-sm ${
+                  isUnread ? "font-bold text-slate-900" : "font-medium text-slate-900"
                 }`}
               >
-                {initialFor(q.name, q.email)}
-              </div>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-slate-900">
-                  {q.name}
-                </p>
-                <p className="truncate text-xs text-slate-500">{q.email}</p>
-              </div>
+                {q.name}
+              </p>
+              <span className="shrink-0 text-xs text-slate-500">
+                {timeAgo(q.createdAt)}
+              </span>
             </div>
-            <span className="shrink-0 text-xs text-slate-500">
-              {timeAgo(q.createdAt)}
-            </span>
+            <p className="truncate text-xs text-slate-500">{q.email}</p>
+            <p className="truncate text-sm text-slate-700">{q.message}</p>
           </div>
-
-          <p className="mt-4 line-clamp-3 text-sm leading-relaxed text-slate-700">
-            {q.message}
-          </p>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3.5">
+        <div className="flex shrink-0 items-center gap-2 sm:ml-3">
+          {q.message.length > 160 && (
+            <button
+              type="button"
+              onClick={() => setActiveMessage(q)}
+              className="text-xs font-medium text-blue-600 transition-colors hover:text-blue-700"
+            >
+              Read full
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => setActiveMessage(q)}
-            className="text-xs font-medium text-blue-600 transition-colors hover:text-blue-700"
+            onClick={() => openReply(q)}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
           >
-            Read Full
+            Reply
           </button>
-
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => openReply(q)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
-                isUnread
-                  ? "border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100"
-                  : "border border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:text-slate-900"
-              }`}
-            >
-              Reply
-            </button>
-
-            <button
-              type="button"
-              onClick={() =>
-                void (q.read ? handleMarkUnread(q.id) : handleMarkRead(q.id))
-              }
-              className="text-xs text-slate-500 transition-colors hover:text-slate-900"
-            >
-              {q.read ? "Mark Unread" : "Mark Read"}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setDeleteTarget(q)}
-              title="Delete message"
-              aria-label="Delete message"
-              className="text-slate-500 transition-colors hover:text-red-600"
-            >
-              <Trash2 size={14} />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() =>
+              void (q.read ? handleMarkUnread(q.id) : handleMarkRead(q.id))
+            }
+            className="text-xs text-slate-500 transition-colors hover:text-slate-900"
+          >
+            {q.read ? "Mark unread" : "Mark read"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setDeleteTarget(q)}
+            title="Delete message"
+            aria-label="Delete message"
+            className="text-slate-500 transition-colors hover:text-red-600"
+          >
+            <Trash2 size={14} />
+          </button>
         </div>
       </div>
     );
@@ -278,7 +268,7 @@ export default function AdminMessagesPage() {
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <p className="text-[11px] font-semibold tracking-[0.14em] text-blue-600 uppercase">
-                ADMIN / MESSAGES
+                Admin / Messages
               </p>
               <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                 Contact Queries
@@ -340,7 +330,7 @@ export default function AdminMessagesPage() {
                   onClick={() => setFilter(f)}
                   className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     active
-                      ? "bg-blue-600 text-white"
+                      ? "border border-blue-600 bg-blue-600 text-white"
                       : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                   }`}
                 >
@@ -389,51 +379,8 @@ export default function AdminMessagesPage() {
                   : "No messages match this filter."}
               </p>
             </div>
-          ) : filter === "ALL" ? (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              {/* Unread Column */}
-              <section className="space-y-4">
-                <div className="flex items-center gap-2.5">
-                  <h2 className="text-sm font-semibold text-slate-900">
-                    Unread Messages
-                  </h2>
-                  <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">
-                    {unreadList.length} New
-                  </span>
-                </div>
-
-                {unreadList.length === 0 ? (
-                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-8 text-center text-xs text-slate-500">
-                    No unread messages.
-                  </div>
-                ) : (
-                  <div className="space-y-3.5">
-                    {unreadList.map(renderMessageCard)}
-                  </div>
-                )}
-              </section>
-
-              {/* Read Column */}
-              <section className="space-y-4">
-                <div className="flex items-center gap-2.5">
-                  <h2 className="text-sm font-semibold text-slate-900">
-                    Read Messages
-                  </h2>
-                </div>
-
-                {readList.length === 0 ? (
-                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-8 text-center text-xs text-slate-500">
-                    No read messages.
-                  </div>
-                ) : (
-                  <div className="space-y-3.5">
-                    {readList.map(renderMessageCard)}
-                  </div>
-                )}
-              </section>
-            </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white divide-y divide-slate-200">
               {searchedQueries.map(renderMessageCard)}
             </div>
           )}

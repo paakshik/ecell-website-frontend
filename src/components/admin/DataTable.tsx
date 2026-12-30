@@ -153,8 +153,8 @@ export default function DataTable<T>({
   };
 
   return (
-    <div className="w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_12px_40px_rgba(0,0,0,0.35)]">
-      <div className="flex flex-col gap-3 border-b border-slate-100 bg-slate-50 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+    <div className="w-full overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm">
+      <div className="flex flex-col gap-3 border-b border-slate-300 bg-slate-50 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div className="relative w-full sm:max-w-xs">
           <Search
             className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-500"
@@ -199,7 +199,7 @@ export default function DataTable<T>({
         <>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-              <thead className="border-b border-slate-100 bg-slate-50">
+              <thead className="border-b border-slate-300 bg-slate-50">
                 <tr>
                   {columns.map((column) => {
                     const canSort =
@@ -209,7 +209,7 @@ export default function DataTable<T>({
                       <th
                         key={column.id}
                         scope="col"
-                        className={`px-4 py-3.5 text-[11px] font-semibold tracking-[0.12em] whitespace-nowrap text-slate-500 uppercase ${column.headerClassName ?? ""}`}
+                        className={`px-4 py-2.5 text-xs font-semibold whitespace-nowrap text-slate-500 ${column.headerClassName ?? ""}`}
                       >
                         {canSort ? (
                           <button
@@ -242,7 +242,7 @@ export default function DataTable<T>({
                   })}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-200">
                 {pageRows.map((row, index) => {
                   const rowId = getRowId(row, startIndex + index);
                   const expanded =
@@ -253,7 +253,7 @@ export default function DataTable<T>({
                         {columns.map((column) => (
                           <td
                             key={column.id}
-                            className={`px-4 py-4 align-middle ${column.className ?? ""}`}
+                            className={`px-4 py-2.5 align-middle ${column.className ?? ""}`}
                           >
                             {column.render
                               ? column.render(row)
@@ -278,7 +278,7 @@ export default function DataTable<T>({
             </table>
           </div>
 
-          <div className="flex flex-col gap-3 border-t border-slate-100 bg-slate-50 px-4 py-3 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div className="flex flex-col gap-3 border-t border-slate-300 bg-slate-50 px-4 py-3 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <p>
               Showing{" "}
               <span className="font-medium text-slate-700">

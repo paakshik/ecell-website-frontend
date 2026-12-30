@@ -121,16 +121,16 @@ export function KpiCard({
   iconBg?: string;
 }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-colors hover:border-slate-300">
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-slate-300">
       <div className="flex items-start justify-between gap-3">
         <span className="text-sm font-medium text-slate-500">{label}</span>
         <span
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${iconBg}`}
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${iconBg}`}
         >
           {icon}
         </span>
       </div>
-      <div className="mt-2 text-3xl font-bold tracking-tight text-slate-900">
+      <div className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900">
         {value}
       </div>
       {subtext && <p className="mt-1.5 text-xs text-slate-500">{subtext}</p>}
@@ -174,73 +174,107 @@ export function EmptyNote({ text }: { text: string }) {
   return <p className="py-6 text-center text-sm text-slate-500">{text}</p>;
 }
 
-/* ---------- Line chart (signups) ---------- */
-export function SignupLineChart({ data }: { data: SignupPoint[] }) {
-  const width = 600;
-  const height = 200;
-  const pad = 30;
-  const max = Math.max(1, ...data.map((d) => d.count));
+/* ---------- Bar chart (signups, daily) ---------- */
+function formatSignupDate(dateStr: string): string {
+  const d = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+
+export function SignupBarChart({ data }: { data: SignupPoint[] }) {
   const n = data.length || 1;
-  const stepX = (width - pad * 2) / Math.max(1, n - 1);
-  const points = data.map((d, i) => {
-    const x = pad + i * stepX;
-    const y = height - pad - (d.count / max) * (height - pad * 2);
-    return { x, y, d };
-  });
-  const pathD = points
-    .map((p, i) => `${i === 0 ? "M" : "L"}${p.x},${p.y}`)
-    .join(" ");
+  const max = Math.max(1, ...data.map((d) => d.count));
+  const yMax = Math.ceil(max);
+  const width = 900;
+  const padLeft = 32;
+  const padRight = 8;
+  const padTop = 12;
+  const padBottom = 26;
+  const plotW = width - padLeft - padRight;
+  const plotH = 200 - padTop - padBottom;
+  const gap = n > 60 ? 1 : 2;
+  const barW = Math.max(1.5, (plotW - gap * (n - 1)) / n);
+  const labelEvery = Math.max(1, Math.ceil(n / 6));
+  const halfY = Math.round(yMax / 2);
   return (
-    <div className="w-full overflow-x-auto">
-      <svg viewBox={`0 0 ${width} ${height}`} className="h-48 w-full">
+    <div className="w-full">
+      <svg
+        viewBox={`0 0 ${width} 200`}
+        className="h-48 w-full"
+        preserveAspectRatio="none"
+      >
         <line
-          x1={pad}
-          y1={height - pad}
-          x2={width - pad}
-          y2={height - pad}
+          x1={padLeft}
+          y1={padTop + plotH}
+          x2={width - padRight}
+          y2={padTop + plotH}
           stroke="rgba(148,163,184,0.35)"
         />
         <line
-          x1={pad}
-          y1={pad}
-          x2={pad}
-          y2={height - pad}
+          x1={padLeft}
+          y1={padTop}
+          x2={padLeft}
+          y2={padTop + plotH}
           stroke="rgba(148,163,184,0.35)"
         />
-        <path d={pathD} fill="none" stroke="#3b82f6" strokeWidth={2.5} />
-        {points.map((p, i) => (
-          <circle key={i} cx={p.x} cy={p.y} r={3} fill="#60a5fa" />
-        ))}
-        {data.length > 0 && (
-          <>
+        {data.map((d, i) => {
+          const x = padLeft + i * (barW + gap);
+          const h = yMax > 0 ? (d.count / yMax) * plotH : 0;
+          return (
+            <rect
+              key={i}
+              x={x}
+              y={padTop + plotH - Math.max(0, h)}
+              width={barW}
+              height={Math.max(d.count > 0 ? 1.5 : 0, h)}
+              fill="#3b82f6"
+              rx={1}
+            />
+          );
+        })}
+        <text
+          x={padLeft - 6}
+          y={padTop + 4}
+          fontSize={9}
+          fill="rgba(148,163,184,0.9)"
+          textAnchor="end"
+        >
+          {yMax}
+        </text>
+        <text
+          x={padLeft - 6}
+          y={padTop + plotH / 2 + 3}
+          fontSize={9}
+          fill="rgba(148,163,184,0.9)"
+          textAnchor="end"
+        >
+          {halfY}
+        </text>
+        <text
+          x={padLeft - 6}
+          y={padTop + plotH + 3}
+          fontSize={9}
+          fill="rgba(148,163,184,0.9)"
+          textAnchor="end"
+        >
+          0
+        </text>
+        {data.map((d, i) => {
+          if (i % labelEvery !== 0 && i !== n - 1) return null;
+          const x = padLeft + i * (barW + gap) + barW / 2;
+          return (
             <text
-              x={pad}
-              y={height - 8}
-              fontSize={10}
-              fill="rgba(148,163,184,0.8)"
+              key={`l-${i}`}
+              x={x}
+              y={192}
+              fontSize={9}
+              fill="rgba(148,163,184,0.9)"
+              textAnchor="middle"
             >
-              {data[0]!.date}
+              {formatSignupDate(d.date)}
             </text>
-            <text
-              x={width - pad}
-              y={height - 8}
-              fontSize={10}
-              fill="rgba(148,163,184,0.8)"
-              textAnchor="end"
-            >
-              {data[data.length - 1]!.date}
-            </text>
-            <text
-              x={pad - 6}
-              y={pad + 4}
-              fontSize={10}
-              fill="rgba(148,163,184,0.8)"
-              textAnchor="end"
-            >
-              {max}
-            </text>
-          </>
-        )}
+          );
+        })}
       </svg>
     </div>
   );
@@ -371,8 +405,10 @@ export function BarChart({
 /* ---------- Horizontal bar list ---------- */
 export function HorizontalBars({
   items,
+  color,
 }: {
   items: { label: string; value: number }[];
+  color?: string;
 }) {
   const max = Math.max(1, ...items.map((i) => i.value));
   return (
@@ -390,7 +426,7 @@ export function HorizontalBars({
               className="h-3.5 rounded-full"
               style={{
                 width: `${(item.value / max) * 100}%`,
-                background: CHART_COLORS[i % CHART_COLORS.length],
+                background: color ?? CHART_COLORS[i % CHART_COLORS.length],
               }}
             />
           </div>

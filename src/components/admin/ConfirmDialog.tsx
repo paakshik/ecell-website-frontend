@@ -98,11 +98,11 @@ export default function ConfirmDialog({
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-[0_24px_60px_rgba(0,0,0,0.65)]"
+        className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 text-center shadow-lg"
       >
         <div className="mb-4 flex justify-center">
           <div
-            className={`flex h-12 w-12 items-center justify-center rounded-xl ${styles.iconWrap}`}
+            className={`flex h-12 w-12 items-center justify-center rounded-lg ${styles.iconWrap}`}
           >
             <VariantIcon variant={variant} size={22} />
           </div>

@@ -21,6 +21,7 @@ import {
   EMPTY_FILTERS,
   SOURCES,
   ROLES,
+  roleLabel,
   DEPARTMENTS,
   EVENTS,
   buildSegment,
@@ -161,6 +162,7 @@ export default function AdminEmailPage() {
 
   const count = preview?.count ?? 0;
   const sample = preview?.sample[0] ?? null;
+  const hasFilters = Object.keys(segment).length > 0;
 
   // Compose checks (same limits as the backend).
   const subjectValid =
@@ -419,10 +421,9 @@ export default function AdminEmailPage() {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-[11px] font-semibold tracking-[0.14em] text-blue-600 uppercase">
-                ADMIN / EMAIL
+                Admin / Email
               </p>
-              <h1 className="mt-1 flex items-center gap-2.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                <Mail className="h-6 w-6 text-blue-600" />
+              <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                 Email Campaigns
               </h1>
               <p className="mt-1 text-sm text-slate-500">
@@ -479,7 +480,7 @@ export default function AdminEmailPage() {
                   title="Role"
                   options={ROLES.map((role) => ({
                     value: role,
-                    label: role,
+                    label: roleLabel(role),
                   }))}
                   selected={filters.roles}
                   onToggle={(value) => toggle("roles", value)}
@@ -489,7 +490,7 @@ export default function AdminEmailPage() {
                   title="Department"
                   options={DEPARTMENTS.map((dept) => ({
                     value: dept,
-                    label: dept,
+                    label: dept === "OTHER" ? "Other" : dept,
                   }))}
                   selected={filters.departments}
                   onToggle={(value) => toggle("departments", value)}
@@ -664,10 +665,18 @@ export default function AdminEmailPage() {
                       ) : (
                         <p className="mt-1 flex items-center gap-2 text-3xl font-bold text-slate-900">
                           <Users className="h-6 w-6 text-blue-600" />
-                          {count}{" "}
-                          <span className="text-base font-normal text-slate-500">
-                            recipient{count === 1 ? "" : "s"}
-                          </span>
+                          {hasFilters ? (
+                            <>
+                              {count}{" "}
+                              <span className="text-base font-normal text-slate-500">
+                                recipient{count === 1 ? "" : "s"}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="text-base font-normal text-slate-500">
+                              All {count} contacts
+                            </span>
+                          )}
                         </p>
                       )}
                       {!loadingPreview && !error && preview && (
@@ -728,7 +737,9 @@ export default function AdminEmailPage() {
                                 {row.name ?? "—"}
                               </td>
                               <td className="px-3.5 py-2.5 text-slate-500">
-                                {row.department}
+                                {row.department === "OTHER"
+                                  ? "Other"
+                                  : row.department}
                               </td>
                               <td className="px-3.5 py-2.5 text-slate-500">
                                 {row.team ?? "—"}
@@ -787,7 +798,8 @@ export default function AdminEmailPage() {
           {/* ========== STEP 2: COMPOSE ========== */}
           {step === 2 && (
             <div className="space-y-6">
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+              <div className="grid gap-6 lg:grid-cols-2">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
                 <p className="mb-4 text-sm text-slate-500">
                   Sending to{" "}
                   <span className="font-semibold text-slate-900">
@@ -895,6 +907,8 @@ export default function AdminEmailPage() {
                     </p>
                   )}
                 </div>
+              </div>
+
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3">

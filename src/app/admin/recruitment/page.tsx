@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Eye, Code2, Users, Filter, Download } from "lucide-react";
+import { Eye, Code2, Users, Filter } from "lucide-react";
 import api from "@/lib/api";
 import { csvCell, downloadCsvText } from "@/lib/download";
 import DataTable, { type DataTableColumn } from "@/components/admin/DataTable";
@@ -113,27 +113,6 @@ export default function AdminRecruitmentPage() {
         : "Other";
 
   const exportFileName = `recruitment_${teamFilter.replace(/ /g, "_")}.csv`;
-
-  const handleHeaderExport = () => {
-    if (filteredApplications.length === 0) return;
-    const header = [
-      "Applicant",
-      "Email",
-      "Scholar ID",
-      "Type / Domain",
-      "Status",
-      "Applied",
-    ];
-    const lines = filteredApplications.map((app) => [
-      app.name,
-      app.email,
-      app.scholarId,
-      typeLabel(app),
-      app.status,
-      formatAppliedDate(app.createdAt),
-    ]);
-    downloadCsvText(exportFileName, header, lines, csvCell);
-  };
 
   const columns = useMemo<DataTableColumn<Application>[]>(
     () => [
@@ -269,7 +248,7 @@ export default function AdminRecruitmentPage() {
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <p className="text-[11px] font-semibold tracking-[0.14em] text-blue-600 uppercase">
-                ADMIN / RECRUITMENT
+                Admin / Recruitment
               </p>
               <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                 Recruitment Applications
@@ -280,18 +259,7 @@ export default function AdminRecruitmentPage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              {teamSelectEl}
-              <button
-                type="button"
-                onClick={handleHeaderExport}
-                disabled={filteredApplications.length === 0}
-                className="inline-flex h-9 items-center gap-2 rounded-lg bg-blue-600 px-4 text-[13px] font-medium text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <Download size={14} />
-                Export CSV
-              </button>
-            </div>
+
           </div>
 
           {/* DataTable */}
@@ -308,6 +276,7 @@ export default function AdminRecruitmentPage() {
               initialPageSize={20}
               toolbar={
                 <>
+                  {teamSelectEl}
                   <div className="relative">
                     <Filter className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
                     <select

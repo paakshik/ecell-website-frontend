@@ -263,7 +263,7 @@ export default function AdminTeamPage() {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-[11px] font-semibold tracking-[0.14em] text-blue-600 uppercase">
-                ADMIN / TEAM
+                Admin / Team
               </p>
               <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                 Team Management
@@ -320,28 +320,15 @@ export default function AdminTeamPage() {
             </div>
           </div>
 
-          {/* Summary Pills */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            {selectedTeamName && (
-              <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1 text-xs font-semibold text-blue-700">
-                <span className="h-1.5 w-1.5 rounded-full bg-blue-400" />
-                {selectedTeamName}
-              </span>
-            )}
-            <span className="rounded-full border border-slate-200 bg-white px-3.5 py-1 text-xs font-medium text-slate-700">
-              {members.length} shown
-            </span>
-            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1 text-xs font-medium text-emerald-700">
-              {activeCount} active
-            </span>
-            <span className="rounded-full border border-slate-200 bg-white px-3.5 py-1 text-xs font-medium text-slate-700">
-              {leadsCount} leads / co-leads
-            </span>
-          </div>
+          {/* Summary line */}
+          <p className="text-sm text-slate-600">
+            {selectedTeamName ? `${selectedTeamName}: ` : ""}
+            {members.length} member{members.length === 1 ? "" : "s"}, {activeCount} active, {leadsCount} lead{leadsCount === 1 ? "" : "s"} / co-leads
+          </p>
 
           {/* Table Card with Integrated Toolbar */}
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-            <div className="flex flex-col gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div className="overflow-hidden rounded-2xl border border-slate-300 bg-white">
+            <div className="flex flex-col gap-3 border-b border-slate-300 bg-slate-50 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
               <div className="relative w-full sm:max-w-sm">
                 <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-500" />
                 <input
@@ -380,7 +367,7 @@ export default function AdminTeamPage() {
 
             <div className="overflow-x-auto">
               <table className="w-full min-w-[780px] border-collapse text-left text-xs sm:text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50">
+                <thead className="border-b border-slate-300 bg-slate-50">
                   <tr className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
                     <th className="px-4 py-3.5">Member</th>
                     <th className="px-4 py-3.5">Email</th>
@@ -393,7 +380,7 @@ export default function AdminTeamPage() {
                     <th className="px-4 py-3.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-200">
                   {loading ? (
                     <tr>
                       <td
@@ -475,8 +462,8 @@ export default function AdminTeamPage() {
                             {member.isActive ? "Active" : "Inactive"}
                           </span>
                         </td>
-                        <td className="px-4 py-3.5">
-                          <div className="flex items-center justify-end gap-1.5">
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <div className="flex items-center justify-end gap-1.5 flex-nowrap whitespace-nowrap">
                             <button
                               type="button"
                               title="Edit"

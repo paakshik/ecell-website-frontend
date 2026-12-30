@@ -2,6 +2,7 @@
 
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
+import Placeholder from "@tiptap/extension-placeholder";
 import DOMPurify from "isomorphic-dompurify";
 
 /* ---------- Backend shapes ---------- */
@@ -91,6 +92,19 @@ export const SOURCES: { value: string; label: string }[] = [
 ];
 
 export const ROLES = ["CLIENT", "ADMIN", "SUPERADMIN"];
+
+export function roleLabel(role: string) {
+  switch (role) {
+    case "SUPERADMIN":
+      return "Super admin";
+    case "ADMIN":
+      return "Admin";
+    case "CLIENT":
+      return "Member";
+    default:
+      return role;
+  }
+}
 
 export const DEPARTMENTS = [
   "CSE",
@@ -310,12 +324,13 @@ export function CheckGroup({
               key={option.value}
               type="button"
               onClick={() => onToggle(option.value)}
-              className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
                 isOn
-                  ? "border-blue-300 bg-blue-50 text-blue-700"
-                  : "border-slate-200 bg-slate-50 text-slate-500 hover:border-slate-300 hover:text-slate-900"
+                  ? "border-blue-500 bg-blue-100 text-blue-700"
+                  : "border-slate-300 bg-white text-slate-600 hover:border-slate-400 hover:text-slate-900"
               }`}
             >
+              {isOn && <span aria-hidden="true">✓</span>}
               {option.label}
             </button>
           );
@@ -335,7 +350,10 @@ export function ComposeEditor({
   onChange: (html: string) => void;
 }) {
   const editor = useEditor({
-    extensions: [StarterKit],
+    extensions: [
+      StarterKit,
+      Placeholder.configure({ placeholder: "Write your email here..." }),
+    ],
     content: value,
     onUpdate({ editor: current }) {
       onChange(current.getHTML());
@@ -343,7 +361,7 @@ export function ComposeEditor({
     editorProps: {
       attributes: {
         className:
-          "prose prose-invert max-w-none min-h-[240px] p-4 text-slate-700 focus:outline-none",
+          "prose max-w-none min-h-[240px] p-4 text-slate-700 focus:outline-none",
       },
     },
     immediatelyRender: false,
@@ -355,7 +373,7 @@ export function ComposeEditor({
     "rounded px-2 py-1.5 text-xs text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900";
 
   return (
-    <div className="overflow-hidden rounded-lg border border-slate-200 bg-slate-50 focus-within:border-blue-500">
+    <div className="overflow-hidden rounded-lg border border-slate-300 bg-white focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-200">
       <div className="flex flex-wrap items-center gap-1 border-b border-slate-200 bg-white p-2">
         <button
           type="button"

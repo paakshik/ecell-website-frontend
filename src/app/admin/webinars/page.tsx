@@ -107,7 +107,7 @@ const STATUS_LABELS: Record<WebinarStatus, string> = {
 };
 
 const modalInputClass =
-  "w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-500 transition-colors focus:border-blue-500";
+  "w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-500 transition-colors hover:border-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-200";
 
 /* ================= PAGE ================= */
 export default function AdminWebinarsPage() {
@@ -268,7 +268,7 @@ export default function AdminWebinarsPage() {
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <p className="text-[11px] font-semibold tracking-[0.14em] text-blue-600 uppercase">
-                ADMIN / WEBINARS
+                Admin / Webinars
               </p>
               <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                 Webinars &amp; Speaker Sessions
@@ -280,29 +280,33 @@ export default function AdminWebinarsPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <div className="relative w-full sm:w-64">
-                <Search
-                  size={15}
-                  className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-500"
-                />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search webinars..."
-                  className="w-full rounded-lg border border-slate-200 bg-white py-2 pr-3.5 pl-9 text-sm text-slate-900 transition-colors outline-none placeholder:text-slate-500 focus:border-blue-500"
-                />
-              </div>
+              {webinars.length > 0 && (
+                <div className="relative w-full sm:w-64">
+                  <Search
+                    size={15}
+                    className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-500"
+                  />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search webinars..."
+                    className="w-full rounded-lg border border-slate-200 bg-white py-2 pr-3.5 pl-9 text-sm text-slate-900 transition-colors outline-none placeholder:text-slate-500 focus:border-blue-500"
+                  />
+                </div>
+              )}
 
-              <button
-                type="button"
-                onClick={handleExportCsv}
-                disabled={filteredWebinars.length === 0}
-                className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-[13px] font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <Download size={14} />
-                Export CSV
-              </button>
+              {webinars.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  disabled={filteredWebinars.length === 0}
+                  className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-[13px] font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Download size={14} />
+                  Export CSV
+                </button>
+              )}
 
               <button
                 type="button"
@@ -604,7 +608,7 @@ function WebinarModal({
           </button>
         </div>
 
-        <div className="space-y-4 overflow-y-auto p-5 sm:p-6">
+        <div className="admin-modal-scroll space-y-4 overflow-y-auto p-5 sm:p-6">
           {/* Poster */}
           <div>
             <label className="mb-1.5 block text-xs font-medium text-slate-500">
@@ -769,7 +773,7 @@ function WebinarModal({
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-medium text-slate-700 transition-colors hover:text-slate-900 disabled:opacity-50"
+            className="rounded-lg border border-slate-300 bg-slate-50 px-4 py-2 text-xs font-medium text-slate-700 transition-colors hover:border-slate-400 hover:text-slate-900 disabled:opacity-50"
           >
             Cancel
           </button>

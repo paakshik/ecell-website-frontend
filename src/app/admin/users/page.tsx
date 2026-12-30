@@ -10,7 +10,7 @@ import DataTable, { type DataTableColumn } from "@/components/admin/DataTable";
 import ConfirmDialog from "@/components/admin/ConfirmDialog";
 import { DEPARTMENTS, DEPARTMENT_LABELS } from "@/lib/departments";
 
-import { errorText, type ApiUser, type RoleFilter } from "./userUtils";
+import { errorText, roleLabel, type ApiUser, type RoleFilter } from "./userUtils";
 import { buildUserColumns } from "./userColumns";
 export default function AdminUsersPage() {
   const { user: authUser, loading: isLoading } = useAuth();
@@ -159,7 +159,7 @@ export default function AdminUsersPage() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-[11px] font-semibold tracking-[0.14em] text-blue-600 uppercase">
-                ADMIN / USERS
+                Admin / Users
               </p>
               <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                 User Management
@@ -171,50 +171,11 @@ export default function AdminUsersPage() {
             </div>
           </div>
 
-          {/* 3 KPI Summary Cards */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div>
-                <p className="text-sm font-medium text-slate-500">
-                  TOTAL ACCOUNTS
-                </p>
-                <p className="mt-2 text-3xl font-bold tracking-tight text-slate-900">
-                  {users.length}
-                </p>
-              </div>
-              <span className="rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
-                Active
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div>
-                <p className="text-sm font-medium text-slate-500">
-                  ADMINS &amp; SUPERADMINS
-                </p>
-                <p className="mt-2 text-3xl font-bold tracking-tight text-blue-600">
-                  {privilegedCount}
-                </p>
-              </div>
-              <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
-                Privileged
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div>
-                <p className="text-sm font-medium text-slate-500">
-                  STANDARD MEMBERS
-                </p>
-                <p className="mt-2 text-3xl font-bold tracking-tight text-slate-900">
-                  {standardCount}
-                </p>
-              </div>
-              <span className="rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
-                Client Role
-              </span>
-            </div>
-          </div>
+          {/* Summary line */}
+          <p className="text-sm text-slate-600">
+            {users.length} account{users.length === 1 ? "" : "s"}, {privilegedCount} admin
+            {privilegedCount === 1 ? "" : "s"}
+          </p>
 
           {/* Users Table */}
           <DataTable
@@ -234,16 +195,16 @@ export default function AdminUsersPage() {
                   className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-blue-400"
                 >
                   <option value="ALL" className="bg-white">
-                    All Roles
+                    All roles
                   </option>
                   <option value="SUPERADMIN" className="bg-white">
-                    SUPERADMIN
+                    Super admin
                   </option>
                   <option value="ADMIN" className="bg-white">
-                    ADMIN
+                    Admin
                   </option>
                   <option value="CLIENT" className="bg-white">
-                    CLIENT
+                    Member
                   </option>
                 </select>
                 <select
@@ -286,11 +247,11 @@ export default function AdminUsersPage() {
                 </span>{" "}
                 from{" "}
                 <span className="font-semibold text-slate-900">
-                  {roleDialog.user.role}
+                  {roleLabel(roleDialog.user.role)}
                 </span>{" "}
                 to{" "}
                 <span className="font-semibold text-slate-900">
-                  {roleDialog.targetRole}
+                  {roleLabel(roleDialog.targetRole)}
                 </span>
                 ? This will change the user&apos;s permissions.
               </>

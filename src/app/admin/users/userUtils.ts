@@ -32,6 +32,19 @@ export function getInitials(name?: string | null, email?: string) {
   return `${parts[0]![0] ?? ""}${parts[parts.length - 1]![0] ?? ""}`.toUpperCase();
 }
 
+export function roleLabel(role: string) {
+  switch (role) {
+    case "SUPERADMIN":
+      return "Super admin";
+    case "ADMIN":
+      return "Admin";
+    case "CLIENT":
+      return "Member";
+    default:
+      return role;
+  }
+}
+
 export function formatJoined(dateStr?: string) {
   if (!dateStr) return "Member";
   const d = new Date(dateStr);

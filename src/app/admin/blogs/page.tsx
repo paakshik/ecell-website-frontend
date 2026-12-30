@@ -230,7 +230,7 @@ export default function AdminBlogsPage() {
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <p className="text-[11px] font-semibold tracking-[0.14em] text-blue-600 uppercase">
-                ADMIN / BLOGS
+                Admin / Blogs
               </p>
               <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                 Blog Management
@@ -242,8 +242,9 @@ export default function AdminBlogsPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <div className="relative w-full sm:w-64">
-                <Search
+              {blogs.length > 0 && (
+                <div className="relative w-full sm:w-64">
+                  <Search
                   size={15}
                   className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-500"
                 />
@@ -254,17 +255,20 @@ export default function AdminBlogsPage() {
                   placeholder="Search title, author, or tag..."
                   className="w-full rounded-lg border border-slate-200 bg-white py-2 pr-3.5 pl-9 text-sm text-slate-900 transition-colors outline-none placeholder:text-slate-500 focus:border-blue-500"
                 />
-              </div>
+                </div>
+              )}
 
-              <button
-                type="button"
-                onClick={handleExportCsv}
+              {blogs.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
                 disabled={filteredBlogs.length === 0}
                 className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-[13px] font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Download size={14} />
                 Export CSV
               </button>
+              )}
 
               <button
                 type="button"
@@ -344,10 +348,12 @@ export default function AdminBlogsPage() {
             <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center">
               <FileText className="h-9 w-9 text-slate-500" />
               <p className="mt-3 text-sm font-medium text-slate-700">
-                No blogs found
+                {blogs.length === 0 ? "No blogs yet" : "No blogs found"}
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                Try adjusting your search or status filter.
+                {blogs.length === 0
+                  ? "Add your first blog to get started."
+                  : "Try adjusting your search or status filter."}
               </p>
             </div>
           ) : (

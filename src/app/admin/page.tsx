@@ -15,10 +15,6 @@ import {
   Calendar,
   Home,
   FileText,
-  Video,
-  Layers,
-  Shield,
-  ArrowRight,
   CheckCircle2,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -32,8 +28,7 @@ import {
   CompactKpiCard,
   SectionTitle,
   EmptyNote,
-  SignupLineChart,
-  DonutChart,
+  SignupBarChart,
   BarChart,
   HorizontalBars,
   RANGE_LABELS,
@@ -143,6 +138,20 @@ export default function AdminDashboardPage() {
     return data.signups.reduce((sum, p) => sum + p.count, 0);
   }, [data]);
 
+  const domainItems = useMemo(() => {
+    if (!data) return [];
+    const sorted = [...data.usersByDomain].sort((a, b) => b.count - a.count);
+    const top5 = sorted.slice(0, 5);
+    const rest = sorted.slice(5);
+    const otherCount = rest.reduce((s, d) => s + d.count, 0);
+    const items = top5.map((d) => ({
+      label: d.domain || "(none)",
+      value: d.count,
+    }));
+    if (otherCount > 0) items.push({ label: "Other", value: otherCount });
+    return items;
+  }, [data]);
+
   const pendingBlogs = useMemo(
     () =>
       blogs.filter((b) => {
@@ -161,65 +170,6 @@ export default function AdminDashboardPage() {
     return <AdminLoader variant="screen" label="Checking access..." />;
   }
 
-  const quickAccessItems = [
-    {
-      title: "Blog Moderation",
-      description: "Approve, edit, or reject student articles.",
-      href: "/admin/blogs",
-      icon: <FileText size={18} />,
-      iconWrap: "border-emerald-200 bg-emerald-50 text-emerald-600",
-    },
-    {
-      title: "Webinars",
-      description: "Schedule sessions and manage registrations.",
-      href: "/admin/webinars",
-      icon: <Video size={18} />,
-      iconWrap: "border-blue-200 bg-blue-50 text-blue-600",
-    },
-    {
-      title: "Contact Messages",
-      description: "Reply to inquiries from ecell@nits.ac.in.",
-      href: "/admin/messages",
-      icon: <MessageSquare size={18} />,
-      iconWrap: "border-cyan-200 bg-cyan-50 text-cyan-600",
-    },
-    {
-      title: "EIC 2026 Modules",
-      description: "Inspect team registrations & export CSV.",
-      href: "/admin/modules",
-      icon: <Layers size={18} />,
-      iconWrap: "border-amber-200 bg-amber-50 text-amber-600",
-    },
-    {
-      title: "User Roles",
-      description: "Promote admins and manage member access.",
-      href: "/admin/users",
-      icon: <Shield size={18} />,
-      iconWrap: "border-indigo-200 bg-indigo-50 text-indigo-600",
-    },
-    {
-      title: "Recruitment",
-      description: "Filter Tech & Non-Tech applicants.",
-      href: "/admin/recruitment",
-      icon: <ClipboardList size={18} />,
-      iconWrap: "border-purple-200 bg-purple-50 text-purple-600",
-    },
-    {
-      title: "Team Management",
-      description: "Add, edit, and export E-Cell team rosters.",
-      href: "/admin/team",
-      icon: <UserCog size={18} />,
-      iconWrap: "border-sky-200 bg-sky-50 text-sky-600",
-    },
-    {
-      title: "Email Campaigns",
-      description: "Send announcements and track delivery status.",
-      href: "/admin/email",
-      icon: <Mail size={18} />,
-      iconWrap: "border-rose-200 bg-rose-50 text-rose-600",
-    },
-  ];
-
   return (
     <div className="flex min-h-screen bg-[#f7f8fb] text-slate-900">
       <main className="admin-main flex min-w-0 flex-1 flex-col px-4 pt-6 pb-12 sm:px-6 lg:px-10 lg:pt-8">
@@ -228,10 +178,10 @@ export default function AdminDashboardPage() {
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <p className="text-[11px] font-semibold tracking-[0.14em] text-blue-600 uppercase">
-                E-CELL NIT SILCHAR / ADMIN OVERVIEW
+                E-Cell NIT Silchar / Admin overview
               </p>
               <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                Admin Command Center
+                Overview
               </h1>
               <p className="mt-1 text-sm text-slate-500">
                 Platform overview, operations, and analytics.
@@ -274,14 +224,6 @@ export default function AdminDashboardPage() {
                 Refresh
               </button>
 
-              <button
-                type="button"
-                onClick={() => router.push("/dashboard")}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900"
-              >
-                <Home size={14} />
-                Back to Dashboard
-              </button>
             </div>
           </div>
 
@@ -335,79 +277,8 @@ export default function AdminDashboardPage() {
 
           {data && (
             <>
-              {/* 4 Primary KPI Cards */}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <KpiCard
-                  icon={<Users size={18} />}
-                  label="Total Users"
-                  value={data.totals.users}
-                  subtext={`+${recentSignups} in ${RANGE_FULL_LABELS[range]} · ${adminCount} Admins`}
-                  iconBg="border-blue-200 bg-blue-50 text-blue-600"
-                />
-                <KpiCard
-                  icon={<UserCog size={18} />}
-                  label="Team Members"
-                  value={data.totals.teamMembers}
-                  subtext={`${pendingBlogs.length} pending blogs · ${data.totals.newsletter} newsletter`}
-                  iconBg="border-amber-200 bg-amber-50 text-amber-600"
-                />
-                <KpiCard
-                  icon={<MessageSquare size={18} />}
-                  label="Unread Queries"
-                  value={data.totals.unreadQueries}
-                  subtext={`${data.totals.queries} total contact messages · ${data.queries.last7d} last 7d`}
-                  iconBg="border-cyan-200 bg-cyan-50 text-cyan-600"
-                />
-                <KpiCard
-                  icon={<ClipboardList size={18} />}
-                  label="Recruitment Apps"
-                  value={data.totals.applications}
-                  subtext={`${data.recruitment.submitted} submitted · ${data.recruitment.draft} drafts`}
-                  iconBg="border-purple-200 bg-purple-50 text-purple-600"
-                />
-              </div>
-
-              {/* 2-Column Command Grid: Quick Access + Attention Needed */}
-              <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-                {/* Quick Access */}
-                <div className="xl:col-span-7">
-                  <div className="mb-3 flex items-center justify-between">
-                    <h2 className="text-base font-semibold text-slate-900">
-                      Quick access
-                    </h2>
-                  </div>
-                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                    {quickAccessItems.map((item) => (
-                      <button
-                        key={item.title}
-                        type="button"
-                        onClick={() => router.push(item.href)}
-                        className="group rounded-lg border border-slate-200 bg-white p-5 text-left transition-colors hover:border-slate-300 hover:bg-slate-50"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span
-                            className={`flex h-9 w-9 items-center justify-center rounded-lg border ${item.iconWrap}`}
-                          >
-                            {item.icon}
-                          </span>
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition-colors group-hover:text-blue-600">
-                            Open
-                            <ArrowRight size={13} />
-                          </span>
-                        </div>
-                        <h3 className="mt-4 text-sm font-semibold text-slate-900">
-                          {item.title}
-                        </h3>
-                        <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                          {item.description}
-                        </p>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Attention Needed */}
-                <div className="xl:col-span-5">
+                {/* Needs attention */}
+                <div>
                   <div className="mb-3 flex items-center justify-between">
                     <h2 className="text-base font-semibold text-slate-900">
                       Needs attention
@@ -549,6 +420,37 @@ export default function AdminDashboardPage() {
                       )}
                   </div>
                 </div>
+
+              {/* 4 Primary KPI Cards */}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <KpiCard
+                  icon={<Users size={18} />}
+                  label="Total Users"
+                  value={data.totals.users}
+                  subtext={`+${recentSignups} in ${RANGE_FULL_LABELS[range]} · ${adminCount} Admins`}
+                  iconBg="border-slate-200 bg-slate-50 text-slate-600"
+                />
+                <KpiCard
+                  icon={<UserCog size={18} />}
+                  label="Team Members"
+                  value={data.totals.teamMembers}
+                  subtext={`${pendingBlogs.length} pending blogs · ${data.totals.newsletter} newsletter`}
+                  iconBg="border-slate-200 bg-slate-50 text-slate-600"
+                />
+                <KpiCard
+                  icon={<MessageSquare size={18} />}
+                  label="Unread Queries"
+                  value={data.totals.unreadQueries}
+                  subtext={`${data.totals.queries} total contact messages · ${data.queries.last7d} last 7d`}
+                  iconBg="border-slate-200 bg-slate-50 text-slate-600"
+                />
+                <KpiCard
+                  icon={<ClipboardList size={18} />}
+                  label="Recruitment Apps"
+                  value={data.totals.applications}
+                  subtext={`${data.recruitment.submitted} submitted · ${data.recruitment.draft} drafts`}
+                  iconBg="border-slate-200 bg-slate-50 text-slate-600"
+                />
               </div>
 
               {/* Additional Platform Totals Strip */}
@@ -580,12 +482,12 @@ export default function AdminDashboardPage() {
               </div>
 
               {/* Signups */}
-              <SectionTitle>Signups ({RANGE_FULL_LABELS[range]})</SectionTitle>
+              <SectionTitle>Signups ({RANGE_LABELS[range]})</SectionTitle>
               <div className="rounded-2xl border border-slate-200 bg-white p-5">
                 {data.signups.length === 0 ? (
                   <EmptyNote text="No signup data." />
                 ) : (
-                  <SignupLineChart data={data.signups} />
+                  <SignupBarChart data={data.signups} />
                 )}
               </div>
 
@@ -595,15 +497,10 @@ export default function AdminDashboardPage() {
                   <h3 className="mb-3 text-sm font-semibold text-slate-900">
                     Users by email domain
                   </h3>
-                  {data.usersByDomain.length === 0 ? (
+                  {domainItems.length === 0 ? (
                     <EmptyNote text="No data." />
                   ) : (
-                    <DonutChart
-                      items={data.usersByDomain.map((d) => ({
-                        label: d.domain || "(none)",
-                        count: d.count,
-                      }))}
-                    />
+                    <HorizontalBars items={domainItems} color="#3b82f6" />
                   )}
                 </div>
                 <div className="rounded-2xl border border-slate-200 bg-white p-5">
