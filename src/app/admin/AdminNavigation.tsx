@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   ClipboardList,
@@ -272,7 +273,13 @@ export default function AdminNavigation({
             className="flex min-w-0 items-center gap-3"
             title="E-Cell NITS Admin Console"
           >
-            <img src="/ecelllogo.png" alt="E-Cell logo" className="h-9 w-9 shrink-0 object-contain brightness-0" />
+            <Image
+              src="/ecelllogo.png"
+              alt="E-Cell logo"
+              width={36}
+              height={36}
+              className="h-9 w-9 shrink-0 object-contain brightness-0"
+            />
             {!collapsed && (
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold tracking-wide text-slate-900">
@@ -408,7 +415,13 @@ export default function AdminNavigation({
       <div className="fixed top-0 right-0 left-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md lg:hidden">
         <div className="flex items-center justify-between px-4 py-3 sm:px-6">
           <Link href="/admin" className="flex items-center gap-2.5">
-            <img src="/ecelllogo.png" alt="E-Cell logo" className="h-8 w-8 shrink-0 object-contain brightness-0" />
+            <Image
+              src="/ecelllogo.png"
+              alt="E-Cell logo"
+              width={32}
+              height={32}
+              className="h-8 w-8 shrink-0 object-contain brightness-0"
+            />
             <div>
               <p className="text-sm font-bold tracking-wide text-slate-900">
                 E-CELL NITS

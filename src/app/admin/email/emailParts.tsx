@@ -109,6 +109,7 @@ export function roleLabel(role: string) {
 export const DEPARTMENTS = [
   "CSE",
   "EE",
+  "EEE",
   "ECE",
   "EIE",
   "CE",
@@ -190,13 +191,22 @@ export const escapeHtml = (value: string): string =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
+/** Friendly department text for previews and sample rows. */
+export function departmentPreviewLabel(
+  value: string | null | undefined,
+): string {
+  if (!value || value === "UNKNOWN") return "Not known";
+  if (value === "OTHER") return "Other";
+  return value;
+}
+
 /** Replace merge tags with sample recipient values for the preview. */
 export function fillPreview(html: string, sample: Recipient | null): string {
   const values: Record<string, string> = {
     name: sample?.name ?? "Friend",
     email: sample?.email ?? "friend@example.com",
     team: sample?.team ?? "",
-    department: sample?.department ?? "UNKNOWN",
+    department: departmentPreviewLabel(sample?.department),
   };
   return html.replace(
     /\{\{\s*(name|email|team|department)\s*\}\}/gi,
@@ -227,10 +237,33 @@ export function sanitizeEmailPreview(html: string): string {
   });
 }
 
+const decodeEmailEntities = (value: string): string =>
+  value
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&#(\d+);/g, (_, code: string) => {
+      const n = Number(code);
+      return n >= 0 && n <= 0x10ffff ? String.fromCodePoint(n) : " ";
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (_, code: string) => {
+      const n = parseInt(code, 16);
+      return n >= 0 && n <= 0x10ffff ? String.fromCodePoint(n) : " ";
+    });
+
+/** Plain text of the email body. Matches the backend htmlToText. */
 export const plainTextLength = (html: string): number =>
-  html
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;/g, " ")
+  decodeEmailEntities(
+    html
+      .replace(/<!--[\s\S]*?-->/g, " ")
+      .replace(/<(script|style|head|title)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ")
+      .replace(/<[^>]*>/g, " "),
+  )
+    .replace(/\u00a0/g, " ")
+    .replace(/\s+/g, " ")
     .trim().length;
 
 /* ---------- Small SVG-free bar charts ---------- */
@@ -251,7 +284,7 @@ export function Bars({
   return (
     <div className="space-y-2.5">
       {rows.map((row, index) => {
-        const label = row.domain ?? row.department ?? "";
+        const label = row.domain ?? departmentPreviewLabel(row.department);
         return (
           <div key={label} className="flex items-center gap-2.5">
             <span

@@ -78,11 +78,20 @@ export default function RootLayout({
     <html lang="en" className="antialiased">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+          rel="stylesheet"
+        />
         {/* Inline critical CSS: match preloader bg to prevent flash */}
         <style
-          dangerouslySetInnerHTML={{ __html: `:root { --font-inter: 'Inter', sans-serif; } body{background:#020617}` }}
+          dangerouslySetInnerHTML={{
+            __html: `:root { --font-inter: 'Inter', sans-serif; } body{background:#020617}`,
+          }}
         />
         {/* eslint-disable-next-line @next/next/no-page-custom-font -- App Router layout applies to all pages */}
         <link

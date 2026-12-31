@@ -152,10 +152,12 @@ export default function FaqSection() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: 0.1 }}
-                className="mb-6 flex flex-col items-start gap-3 text-4xl font-black uppercase tracking-tight text-white md:text-5xl lg:text-6xl"
+                className="mb-6 flex flex-col items-start gap-3 text-4xl font-black tracking-tight text-white uppercase md:text-5xl lg:text-6xl"
               >
                 FREQUENTLY <br />
-                <span className="rounded-md bg-[#5c3cff] px-4 py-1 text-white">ASKED QUESTIONS</span>
+                <span className="rounded-md bg-[#5c3cff] px-4 py-1 text-white">
+                  ASKED QUESTIONS
+                </span>
               </motion.h2>
 
               <motion.p

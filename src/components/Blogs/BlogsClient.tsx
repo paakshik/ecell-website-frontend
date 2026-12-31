@@ -1,6 +1,12 @@
 "use client";
 
-import { useState, useMemo, useCallback, useEffect } from "react";
+import {
+  useState,
+  useMemo,
+  useCallback,
+  useEffect,
+  useDeferredValue,
+} from "react";
 import { motion } from "framer-motion";
 
 import { Search, ChevronDown } from "lucide-react";
@@ -12,10 +18,6 @@ import BlogCard from "./BlogCard";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/api";
 import { extractApiBlogs, normalizeApiBlog, type Blog } from "@/lib/blogs";
-
-import blogsData from "@/data/blogs2.json";
-
-const staticBlogs = blogsData as Blog[];
 
 export default function BlogsClient() {
   const [sortOpen, setSortOpen] = useState(false);
@@ -65,10 +67,12 @@ export default function BlogsClient() {
     };
   }, [authLoading, user]);
 
-  const blogs = useMemo(() => [...staticBlogs, ...apiBlogs], [apiBlogs]);
+  const blogs = apiBlogs;
+
+  const deferredQuery = useDeferredValue(searchQuery);
 
   const filteredBlogs = useMemo(() => {
-    const query = searchQuery.toLowerCase();
+    const query = deferredQuery.toLowerCase();
 
     const filtered = blogs.filter(
       (blog) =>
@@ -121,7 +125,7 @@ export default function BlogsClient() {
     }
 
     return sorted;
-  }, [blogs, searchQuery, sortBy]);
+  }, [blogs, deferredQuery, sortBy]);
 
   const handleSortSelect = useCallback((option: string) => {
     setSortBy(option);
@@ -242,9 +246,8 @@ export default function BlogsClient() {
             <div className="grid grid-cols-1 gap-5 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
               {filteredBlogs.map((blog, index) => (
                 <BlogCard
-                  key={`${blog.source ?? "static"}-${blog.id}`}
+                  key={blog.id}
                   isLoggedIn={!!user}
-                  userId={user ? String(user.id) : undefined}
                   initialLiked={blog.isLiked ?? false}
                   blog={blog}
                   animationDelayMs={Math.min(index * 70, 350)}

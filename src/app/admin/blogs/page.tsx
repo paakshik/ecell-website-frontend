@@ -1,6 +1,12 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useDeferredValue,
+} from "react";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import {
@@ -168,8 +174,10 @@ export default function AdminBlogsPage() {
     [blogs],
   );
 
+  const deferredSearch = useDeferredValue(search);
+
   const filteredBlogs = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = deferredSearch.trim().toLowerCase();
     return blogs.filter((b) => {
       if (filter === "pending" && b.isAccepted) return false;
       if (filter === "accepted" && !b.isAccepted) return false;
@@ -184,7 +192,7 @@ export default function AdminBlogsPage() {
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [blogs, filter, search]);
+  }, [blogs, filter, deferredSearch]);
 
   const getPreview = (blog: ApiBlog) => {
     const text = blog.intro ?? blog.content ?? "";
@@ -245,16 +253,16 @@ export default function AdminBlogsPage() {
               {blogs.length > 0 && (
                 <div className="relative w-full sm:w-64">
                   <Search
-                  size={15}
-                  className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-500"
-                />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search title, author, or tag..."
-                  className="w-full rounded-lg border border-slate-200 bg-white py-2 pr-3.5 pl-9 text-sm text-slate-900 transition-colors outline-none placeholder:text-slate-500 focus:border-blue-500"
-                />
+                    size={15}
+                    className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-500"
+                  />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search title, author, or tag..."
+                    className="w-full rounded-lg border border-slate-200 bg-white py-2 pr-3.5 pl-9 text-sm text-slate-900 transition-colors outline-none placeholder:text-slate-500 focus:border-blue-500"
+                  />
                 </div>
               )}
 
@@ -262,12 +270,12 @@ export default function AdminBlogsPage() {
                 <button
                   type="button"
                   onClick={handleExportCsv}
-                disabled={filteredBlogs.length === 0}
-                className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-[13px] font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <Download size={14} />
-                Export CSV
-              </button>
+                  disabled={filteredBlogs.length === 0}
+                  className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-[13px] font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Download size={14} />
+                  Export CSV
+                </button>
               )}
 
               <button

@@ -1,7 +1,7 @@
-export default function EventsPage() {
-  return (
-    <main className="flex min-h-screen flex-col items-center justify-center">
-      <h1 className="text-4xl font-bold">my blogs Page</h1>
-    </main>
-  );
+import { redirect } from "next/navigation";
+
+export const dynamic = "force-dynamic";
+
+export default function MyBlogs() {
+  redirect("/dashboard?tab=published");
 }

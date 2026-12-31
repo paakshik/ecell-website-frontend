@@ -5,12 +5,17 @@ import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { useAuth } from "@/context/AuthContext";
 
-import api from "@/lib/axios";
+import adminApi from "@/lib/adminApi";
 import DataTable, { type DataTableColumn } from "@/components/admin/DataTable";
 import ConfirmDialog from "@/components/admin/ConfirmDialog";
 import { DEPARTMENTS, DEPARTMENT_LABELS } from "@/lib/departments";
 
-import { errorText, roleLabel, type ApiUser, type RoleFilter } from "./userUtils";
+import {
+  errorText,
+  roleLabel,
+  type ApiUser,
+  type RoleFilter,
+} from "./userUtils";
 import { buildUserColumns } from "./userColumns";
 export default function AdminUsersPage() {
   const { user: authUser, loading: isLoading } = useAuth();
@@ -41,7 +46,9 @@ export default function AdminUsersPage() {
   // Fetch all users
   const loadUsers = useCallback(async (showError = true) => {
     try {
-      const { data } = await api.get<{ data?: ApiUser[] }>("/admin/users");
+      const { data } = await adminApi.get<{ data?: ApiUser[] }>(
+        "/api/admin/users",
+      );
       setUsers(data.data ?? []);
     } catch (err: unknown) {
       if (showError) toast.error(errorText(err, "Failed to load users"));
@@ -60,10 +67,10 @@ export default function AdminUsersPage() {
     const { user, targetRole } = roleDialog;
     setUpdatingId(user.id);
     try {
-      await api.put(
+      await adminApi.put(
         targetRole === "ADMIN"
-          ? `/admin/make-admin/${user.id}`
-          : `/admin/make-client/${user.id}`,
+          ? `/api/admin/make-admin/${user.id}`
+          : `/api/admin/make-client/${user.id}`,
       );
       // Clear the old team link and team lead data, then reload the list so
       // the UI matches the database.
@@ -92,9 +99,9 @@ export default function AdminUsersPage() {
     async (user: ApiUser, value: string) => {
       setSavingDeptId(user.id);
       try {
-        const { data } = await api.patch<{
+        const { data } = await adminApi.patch<{
           data?: { department?: string | null };
-        }>(`/admin/users/${user.id}/department`, { department: value });
+        }>(`/api/admin/users/${user.id}/department`, { department: value });
         const saved = data.data?.department ?? (value || null);
         setUsers((prev) =>
           prev.map((u) => (u.id === user.id ? { ...u, department: saved } : u)),
@@ -134,11 +141,6 @@ export default function AdminUsersPage() {
     [users],
   );
 
-  const standardCount = useMemo(
-    () => users.filter((u) => u.role === "CLIENT").length,
-    [users],
-  );
-
   const columns = useMemo<DataTableColumn<ApiUser>[]>(
     () =>
       buildUserColumns({
@@ -166,14 +168,15 @@ export default function AdminUsersPage() {
               </h1>
               <p className="mt-1 text-sm text-slate-500">
                 Manage member accounts, departments, and promote or demote admin
-                privileges
+                privileges. Super admins are protected and cannot be demoted.
               </p>
             </div>
           </div>
 
           {/* Summary line */}
           <p className="text-sm text-slate-600">
-            {users.length} account{users.length === 1 ? "" : "s"}, {privilegedCount} admin
+            {users.length} account{users.length === 1 ? "" : "s"},{" "}
+            {privilegedCount} admin
             {privilegedCount === 1 ? "" : "s"}
           </p>
 

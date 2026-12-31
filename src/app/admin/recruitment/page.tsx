@@ -4,8 +4,7 @@ import { useEffect, useState, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Eye, Code2, Users, Filter } from "lucide-react";
-import api from "@/lib/api";
-import { csvCell, downloadCsvText } from "@/lib/download";
+import adminApi from "@/lib/adminApi";
 import DataTable, { type DataTableColumn } from "@/components/admin/DataTable";
 
 interface Application {
@@ -56,7 +55,7 @@ export default function AdminRecruitmentPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.get<{
+      const res = await adminApi.get<{
         data: { applications: Application[]; pagination: Pagination };
       }>("/api/recruitment/admin/applications?page=1&limit=10000");
       setApplications(res.data.data.applications);
@@ -91,13 +90,28 @@ export default function AdminRecruitmentPage() {
   );
 
   const filteredApplications = useMemo(() => {
+    // Older records store short team names ("Marketing") while the filter
+    // uses the full name ("Marketing Team"). Normalize both sides so every
+    // team matches either form: "Marketing" and "Marketing Team",
+    // "Collaboration & Outreach" and "Collaboration and Outreach Team".
+    const normalizeTeam = (value: string) =>
+      value
+        .trim()
+        .toLowerCase()
+        .replace(/&/g, "and")
+        .replace(/[^a-z0-9]+/g, "")
+        .replace(/team$/, "");
+    const targetTeam = normalizeTeam(teamFilter);
+
     return applications.filter((app) => {
       if (filterType && app.type !== filterType) return false;
       if (filterStatus && app.status !== filterStatus) return false;
       if (teamFilter !== "ALL") {
         if (app.type === "TECH") {
           if (app.techDomain !== teamFilter) return false;
-        } else if (!app.teamSelection?.includes(teamFilter)) {
+        } else if (
+          !app.teamSelection?.some((team) => normalizeTeam(team) === targetTeam)
+        ) {
           return false;
         }
       }
@@ -222,6 +236,7 @@ export default function AdminRecruitmentPage() {
         <option value="UIUX">UI/UX</option>
       </optgroup>
       <optgroup label="Other Teams">
+        <option value="Tech">Tech</option>
         <option value="Marketing Team">Marketing Team</option>
         <option value="Design Team">Design Team</option>
         <option value="Videography Team">Videography Team</option>
@@ -258,8 +273,6 @@ export default function AdminRecruitmentPage() {
                 {draftCount} drafts
               </p>
             </div>
-
-
           </div>
 
           {/* DataTable */}

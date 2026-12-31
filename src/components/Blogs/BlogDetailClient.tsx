@@ -1,20 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import toast from "react-hot-toast";
 
 import BlogEngagement from "./BlogEngagement";
 
 import BlogComments from "./BlogComments";
 
 import { useAuth } from "@/context/AuthContext";
-import {
-  getMockBlogLikeState,
-  subscribeToMockBlogLikes,
-  toggleMockBlogLike,
-} from "@/lib/mock-blog-likes";
 import { sanitizeBlogHtml } from "@/lib/sanitize-blog-html";
 
 interface Blog {
@@ -32,7 +26,6 @@ interface Blog {
   date: string;
   isLiked?: boolean;
   likedByUserIds?: string[];
-  source?: "api";
 }
 
 export default function BlogDetailClient({
@@ -43,33 +36,9 @@ export default function BlogDetailClient({
   shareUrl: string;
 }) {
   const { user } = useAuth();
-  const isMockBlog = blog.source !== "api";
   const [apiLiked, setApiLiked] = useState(blog.isLiked ?? false);
-  const [mockLiked, setMockLiked] = useState(false);
-  const [mockLikesCount, setMockLikesCount] = useState(blog.likes);
 
   useEffect(() => {
-    if (isMockBlog) {
-      setApiLiked(false);
-
-      const updateLikeState = () => {
-        try {
-          const state = getMockBlogLikeState(
-            blog.id,
-            user ? String(user.id) : undefined,
-            blog.likes,
-          );
-          setMockLiked(state.liked);
-          setMockLikesCount(state.likesCount);
-        } catch (error: unknown) {
-          console.error("Failed to load mock blog likes:", error);
-        }
-      };
-
-      updateLikeState();
-      return subscribeToMockBlogLikes(blog.id, updateLikeState);
-    }
-
     if (!user) {
       setApiLiked(false);
       return;
@@ -78,28 +47,7 @@ export default function BlogDetailClient({
     setApiLiked(
       blog.isLiked ?? blog.likedByUserIds?.includes(String(user.id)) ?? false,
     );
-  }, [
-    blog.id,
-    blog.isLiked,
-    blog.likedByUserIds,
-    blog.likes,
-    isMockBlog,
-    user,
-  ]);
-
-  const handleMockLike = useCallback(() => {
-    if (!user) {
-      return;
-    }
-    try {
-      const state = toggleMockBlogLike(blog.id, String(user.id), blog.likes);
-      setMockLiked(state.liked);
-      setMockLikesCount(state.likesCount);
-    } catch (error: unknown) {
-      console.error("Failed to update mock blog like:", error);
-      toast.error("Failed to update like");
-    }
-  }, [blog.id, blog.likes, user]);
+  }, [blog.id, blog.isLiked, blog.likedByUserIds, user]);
 
   const formattedDate = (() => {
     const normalized = blog.date.trim().replace(/\//g, "-");
@@ -313,10 +261,6 @@ export default function BlogDetailClient({
                   isLoggedIn={!!user}
                   initialLiked={apiLiked}
                   likesCount={blog.likes}
-                  isMockBlog={isMockBlog}
-                  mockLiked={mockLiked}
-                  mockLikesCount={mockLikesCount}
-                  onMockLike={handleMockLike}
                 />
               </div>
             </motion.div>

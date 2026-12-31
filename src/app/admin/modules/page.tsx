@@ -21,8 +21,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import axios from "axios";
-
+import adminApi from "@/lib/adminApi";
 import { csvCell, downloadCsvText } from "@/lib/download";
 import AdminLoader from "@/components/admin/AdminLoader";
 import DataTable, { type DataTableColumn } from "@/components/admin/DataTable";
@@ -70,9 +69,6 @@ interface RegistrationRecord {
 
 const EIC_API_URL = process.env.NEXT_PUBLIC_EIC_API_URL ?? "";
 const API_CONFIGURED = Boolean(EIC_API_URL);
-// A separate axios instance for the outside EIC API. It has no auth
-// interceptors, so the admin token is never sent to that host.
-const externalApi = axios.create();
 
 const EIC_EVENT: MainEvent = {
   id: "eic2026",
@@ -217,9 +213,9 @@ export default function AdminModulesPage() {
   const [displayMode, setDisplayMode] = useState<DisplayMode>("cards");
 
   const loadModuleData = async (module: EventModule) => {
-    // The EIC URL can be an outside API. Use the plain instance so no admin
-    // token is sent to it.
-    const res = await externalApi.get(`${EIC_API_URL}${module.apiPath}/all`);
+    // The admin API client sends the token only to our own backend origin,
+    // so an outside EIC API host never receives it.
+    const res = await adminApi.get(`${EIC_API_URL}${module.apiPath}/all`);
     const responseBody = res.data as { data?: unknown[] } | unknown[];
     const data =
       "data" in responseBody && responseBody.data

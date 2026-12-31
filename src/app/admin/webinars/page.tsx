@@ -626,7 +626,7 @@ function WebinarModal({
               ) : form.poster ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={form.poster || "/placeholder.svg"}
+                  src={form.poster || "/landing1.jpg"}
                   alt="Poster"
                   className="h-full w-full rounded-lg object-cover"
                 />

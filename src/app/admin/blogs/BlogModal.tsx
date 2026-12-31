@@ -12,6 +12,7 @@ import {
   type BlogForm,
   type BlogStatus,
 } from "./blogUtils";
+import { emailSchema, httpUrlSchema } from "@/lib/validation";
 
 /* ================= MODAL COMPONENT ================= */
 export default function BlogModal({
@@ -41,6 +42,9 @@ export default function BlogModal({
         },
   );
   const [uploading, setUploading] = useState(false);
+
+  const emailError = !emailSchema.safeParse(form.writerEmail.trim()).success;
+  const imageError = !httpUrlSchema.safeParse(form.topicPic.trim()).success;
 
   /* ---------- CLOUDINARY UPLOAD ---------- */
   const uploadImage = async (file: File) => {
@@ -202,6 +206,7 @@ export default function BlogModal({
                 Author Email
               </label>
               <input
+                type="email"
                 className={modalInputClass}
                 placeholder="author@example.com"
                 value={form.writerEmail}
@@ -209,8 +214,19 @@ export default function BlogModal({
                   setForm({ ...form, writerEmail: e.target.value })
                 }
               />
+              {emailError && (
+                <p className="mt-1 text-[11px] text-red-600">
+                  Enter a valid email address.
+                </p>
+              )}
             </div>
           </div>
+
+          {imageError && (
+            <p className="text-[11px] text-red-600">
+              Upload a topic image before saving.
+            </p>
+          )}
 
           {/* Intro */}
           <div>
@@ -253,7 +269,7 @@ export default function BlogModal({
           <button
             type="button"
             onClick={() => onSave(form)}
-            disabled={saving || uploading}
+            disabled={saving || uploading || emailError || imageError}
             className="rounded-lg bg-blue-600 px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? "Saving..." : "Save Blog"}

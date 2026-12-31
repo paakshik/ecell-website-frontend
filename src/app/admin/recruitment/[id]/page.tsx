@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { ArrowLeft, ExternalLink, Code2, Users } from "lucide-react";
-import api from "@/lib/api";
+import adminApi from "@/lib/adminApi";
 import AdminLoader from "@/components/admin/AdminLoader";
 
 interface Application {
@@ -102,7 +102,7 @@ export default function AdminRecruitmentDetailPage() {
   useEffect(() => {
     if (params.id) {
       const idStr = Array.isArray(params.id) ? params.id[0] : params.id;
-      api
+      adminApi
         .get<{ data: { application: Application } }>(
           `/api/recruitment/admin/applications/${idStr}`,
         )

@@ -1,8 +1,13 @@
-import { MoreHorizontal, Shield, ShieldOff } from "lucide-react";
+import { MoreHorizontal } from "lucide-react";
 import type { DataTableColumn } from "@/components/admin/DataTable";
 import { DEPARTMENTS, DEPARTMENT_LABELS } from "@/lib/departments";
 import { useEffect, useRef, useState } from "react";
-import { formatJoined, getInitials, roleLabel, type ApiUser } from "./userUtils";
+import {
+  formatJoined,
+  getInitials,
+  roleLabel,
+  type ApiUser,
+} from "./userUtils";
 
 function getRoleBadge(role: string) {
   switch (role) {
@@ -53,14 +58,22 @@ function UserRowMenu({
   useEffect(() => {
     if (!open) return;
     const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+      if (ref.current && !ref.current.contains(e.target as Node))
+        setOpen(false);
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, [open]);
 
   if (user.role === "SUPERADMIN") {
-    return <span className="text-xs text-slate-500 italic">Protected</span>;
+    return (
+      <span
+        title="Super admins cannot be demoted"
+        className="text-xs text-slate-500 italic"
+      >
+        Protected
+      </span>
+    );
   }
   if (user.id === currentUserId) {
     return <span className="text-xs text-slate-500 italic">You</span>;
@@ -224,8 +237,14 @@ export function buildUserColumns({
       header: "Actions",
       headerClassName: "text-right",
       className: "text-right",
-      render: (u) => <UserRowMenu user={u} currentUserId={currentUserId} updatingId={updatingId} onRoleDialog={onRoleDialog} />,
+      render: (u) => (
+        <UserRowMenu
+          user={u}
+          currentUserId={currentUserId}
+          updatingId={updatingId}
+          onRoleDialog={onRoleDialog}
+        />
+      ),
     },
-
   ];
 }

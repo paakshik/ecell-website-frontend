@@ -151,14 +151,18 @@ export default function AdminTeamPage() {
     }
     setSaving(true);
     try {
-      const payload: Record<string, string> = {
+      const optional = (value: string) => {
+        const text = value.trim();
+        return text === "" ? null : text;
+      };
+      const payload: Record<string, string | null> = {
         name: form.name.trim(),
         email: form.email.trim(),
-        phone: form.phone.trim(),
-        scholarId: form.scholarId.trim(),
-        department: form.department,
-        year: form.year.trim(),
-        position: form.position,
+        phone: optional(form.phone),
+        scholarId: optional(form.scholarId),
+        department: optional(form.department),
+        year: optional(form.year),
+        position: optional(form.position),
       };
 
       if (drawer.mode === "add") {
@@ -300,8 +304,9 @@ export default function AdminTeamPage() {
                   <button
                     type="button"
                     disabled={exporting || !teamId}
+                    title={`Exports the current ${activeFilter === "true" ? "Active" : activeFilter === "false" ? "Inactive" : "All"} filter`}
                     onClick={() => void handleExport()}
-                    className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium whitespace-nowrap text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <Download className="h-4 w-4" />
                     {exporting ? "Exporting..." : "Export CSV"}
@@ -323,7 +328,9 @@ export default function AdminTeamPage() {
           {/* Summary line */}
           <p className="text-sm text-slate-600">
             {selectedTeamName ? `${selectedTeamName}: ` : ""}
-            {members.length} member{members.length === 1 ? "" : "s"}, {activeCount} active, {leadsCount} lead{leadsCount === 1 ? "" : "s"} / co-leads
+            {members.length} member{members.length === 1 ? "" : "s"},{" "}
+            {activeCount} active, {leadsCount} lead{leadsCount === 1 ? "" : "s"}{" "}
+            / co-leads
           </p>
 
           {/* Table Card with Integrated Toolbar */}
@@ -463,7 +470,7 @@ export default function AdminTeamPage() {
                           </span>
                         </td>
                         <td className="px-4 py-3.5 whitespace-nowrap">
-                          <div className="flex items-center justify-end gap-1.5 flex-nowrap whitespace-nowrap">
+                          <div className="flex flex-nowrap items-center justify-end gap-1.5 whitespace-nowrap">
                             <button
                               type="button"
                               title="Edit"

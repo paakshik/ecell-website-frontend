@@ -11,10 +11,6 @@ interface BlogEngagementProps {
   isLoggedIn?: boolean;
   initialLiked?: boolean;
   likesCount?: number;
-  isMockBlog?: boolean;
-  mockLiked?: boolean;
-  mockLikesCount?: number;
-  onMockLike?: () => void;
 }
 
 export default function BlogEngagement({
@@ -23,29 +19,19 @@ export default function BlogEngagement({
   isLoggedIn = false,
   initialLiked = false,
   likesCount: initialLikesCount = 0,
-  isMockBlog = false,
-  mockLiked = false,
-  mockLikesCount = initialLikesCount,
-  onMockLike,
 }: BlogEngagementProps) {
   const [liked, setLiked] = useState(initialLiked);
   const [likesCount, setLikesCount] = useState(initialLikesCount);
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
 
   useEffect(() => {
-    if (!isMockBlog) {
-      setLiked(initialLiked);
-      setLikesCount(initialLikesCount);
-    }
-  }, [initialLiked, initialLikesCount, isMockBlog]);
+    setLiked(initialLiked);
+    setLikesCount(initialLikesCount);
+  }, [initialLiked, initialLikesCount]);
 
   const handleLike = useCallback(async () => {
     if (!isLoggedIn) {
       setShowLoginPrompt(true);
-      return;
-    }
-    if (isMockBlog) {
-      onMockLike?.();
       return;
     }
     try {
@@ -57,10 +43,10 @@ export default function BlogEngagement({
     } catch {
       toast.error("Failed to update like");
     }
-  }, [blogId, isLoggedIn, isMockBlog, onMockLike]);
+  }, [blogId, isLoggedIn]);
 
-  const displayedLiked = isMockBlog ? mockLiked : liked;
-  const displayedLikesCount = isMockBlog ? mockLikesCount : likesCount;
+  const displayedLiked = liked;
+  const displayedLikesCount = likesCount;
 
   const handleShare = useCallback(async () => {
     const url = new URL(shareUrl, window.location.origin).toString();

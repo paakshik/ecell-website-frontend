@@ -43,7 +43,6 @@ export interface Blog {
   image: string;
   avatar: string;
   date: string;
-  source?: "api";
 }
 
 export function isApiBlog(value: unknown): value is ApiBlog {
@@ -140,6 +139,5 @@ export function normalizeApiBlog(blog: ApiBlog, userId?: string): Blog {
     avatar:
       nonEmpty(blog.avatar) ?? writerPic ?? "/profile_picture_holder.webp",
     date,
-    source: "api",
   };
 }

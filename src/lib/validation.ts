@@ -11,6 +11,12 @@ export const emailSchema = z
   .toLowerCase()
   .email("Enter a valid email address");
 
+export const httpUrlSchema = z
+  .string()
+  .trim()
+  .url("Enter a valid URL")
+  .refine((value) => /^https?:\/\//i.test(value), "Enter a valid http(s) URL");
+
 export const loginFormSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, "Password is required"),

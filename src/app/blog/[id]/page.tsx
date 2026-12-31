@@ -8,11 +8,8 @@ import Background from "../../../components/Landing/Background";
 import BackButton from "../../../components/Blogs/BackButton";
 import BlogDetailClient from "@/components/Blogs/BlogDetailClient";
 
-import blogsData from "@/data/blogs2.json";
 import { isApiBlog, normalizeApiBlog, type Blog } from "@/lib/blogs";
-import { blogSlug } from "@/lib/utils";
 
-const blogs = blogsData as Blog[];
 const SITE_URL = "https://ecellnits.org";
 
 function getBlogUrl(slug: string): string {
@@ -21,13 +18,6 @@ function getBlogUrl(slug: string): string {
 
 const findBlogBySlug = cache(
   async (slug: string): Promise<Blog | undefined> => {
-    const staticBlog = blogs.find(
-      (blog) => blog.id === slug || blogSlug(blog.title) === slug,
-    );
-    if (staticBlog) {
-      return staticBlog;
-    }
-
     const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
     try {

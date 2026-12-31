@@ -10,6 +10,7 @@ import {
   handleForbidden,
   refreshAccessToken,
 } from "./refresh";
+import { notifyNetworkError } from "./notifyNetworkError";
 
 // Backend root URL (requests include their own /api prefix).
 const backendUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
@@ -68,6 +69,7 @@ adminApi.interceptors.response.use(
     }
 
     handleForbidden(error);
+    notifyNetworkError(error);
     return Promise.reject(error);
   },
 );

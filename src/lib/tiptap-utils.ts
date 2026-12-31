@@ -376,17 +376,74 @@ export const handleImageUpload = async (
     );
   }
 
-  // For demo/testing: Simulate upload progress. In production, replace the following code
-  // with your own upload implementation.
-  for (let progress = 0; progress <= 100; progress += 10) {
-    if (abortSignal?.aborted) {
-      throw new Error("Upload cancelled");
-    }
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    onProgress?.({ progress });
-  }
+  // Upload to Cloudinary with real progress and cancel support.
+  const cloudName =
+    process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME ?? "dysisk9kx";
+  const uploadPreset =
+    process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET ?? "webinarupload";
 
-  return "/images/tiptap-ui-placeholder-image.jpg";
+  return new Promise<string>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(
+      "POST",
+      `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+    );
+
+    const onAbort = () => {
+      xhr.abort();
+    };
+    abortSignal?.addEventListener("abort", onAbort, { once: true });
+
+    const cleanup = () => {
+      abortSignal?.removeEventListener("abort", onAbort);
+    };
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) {
+        onProgress?.({
+          progress: Math.round((event.loaded / event.total) * 100),
+        });
+      }
+    };
+
+    xhr.onload = () => {
+      cleanup();
+      try {
+        const body = JSON.parse(xhr.responseText) as {
+          secure_url?: string;
+          error?: { message?: string };
+        };
+        if (xhr.status >= 200 && xhr.status < 300 && body.secure_url) {
+          onProgress?.({ progress: 100 });
+          resolve(body.secure_url);
+        } else {
+          reject(new Error(body.error?.message ?? "Image upload failed"));
+        }
+      } catch {
+        reject(new Error("Image upload failed"));
+      }
+    };
+
+    xhr.onerror = () => {
+      cleanup();
+      reject(new Error("Image upload failed"));
+    };
+
+    xhr.onabort = () => {
+      cleanup();
+      reject(new Error("Upload cancelled"));
+    };
+
+    if (abortSignal?.aborted) {
+      xhr.abort();
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("upload_preset", uploadPreset);
+    xhr.send(formData);
+  });
 };
 
 type ProtocolOptions = {

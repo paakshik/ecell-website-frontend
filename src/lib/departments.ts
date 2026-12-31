@@ -3,6 +3,7 @@
 export const DEPARTMENTS = [
   "CSE",
   "EE",
+  "EEE",
   "ECE",
   "EIE",
   "CE",
@@ -17,6 +18,7 @@ export type Department = (typeof DEPARTMENTS)[number];
 export const DEPARTMENT_LABELS: Record<Department, string> = {
   CSE: "Computer Science and Engineering",
   EE: "Electrical Engineering",
+  EEE: "Electrical and Electronics Engineering",
   ECE: "Electronics and Communication Engineering",
   EIE: "Electronics and Instrumentation Engineering",
   CE: "Civil Engineering",

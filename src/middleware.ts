@@ -2,12 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 const protectedRoutes = ["/dashboard", "/admin"];
-const authRoutes = [
-  "/login",
-  "/signup",
-  "/forgot-password",
-  "/google-callback",
-];
+const authRoutes = ["/login", "/signup", "/forgot-password"];
 
 function matchesRoute(pathname: string, route: string) {
   return pathname === route || pathname.startsWith(`${route}/`);
@@ -59,7 +54,6 @@ export const config = {
     "/login",
     "/signup",
     "/forgot-password",
-    "/google-callback",
     "/admin/:path*",
     "/admin",
   ],

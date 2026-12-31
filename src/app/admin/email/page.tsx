@@ -5,7 +5,6 @@ import { motion } from "framer-motion";
 import {
   ArrowLeft,
   ArrowRight,
-  Mail,
   RefreshCw,
   RotateCcw,
   Send,
@@ -26,6 +25,7 @@ import {
   EVENTS,
   buildSegment,
   fillPreview,
+  departmentPreviewLabel,
   plainTextLength,
   sanitizeEmailPreview,
   inputClass,
@@ -64,6 +64,7 @@ export default function AdminEmailPage() {
   const [detail, setDetail] = useState<CampaignDetail | null>(null);
   const [actionBusy, setActionBusy] = useState<"cancel" | "retry" | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [serverError, setServerError] = useState(false);
 
   const segment = useMemo(() => buildSegment(filters), [filters]);
 
@@ -209,8 +210,10 @@ export default function AdminEmailPage() {
         data: Campaign[];
       }>("/api/admin/email/campaigns");
       setCampaigns(res.data.data);
+      setServerError(false);
     } catch {
-      // Keep the last list on a failed poll.
+      // Keep the last list on a failed poll and warn the admin.
+      setServerError(true);
     }
   };
 
@@ -221,8 +224,10 @@ export default function AdminEmailPage() {
         data: CampaignDetail;
       }>(`/api/admin/email/campaigns/${id}`);
       setDetail(res.data.data);
+      setServerError(false);
     } catch {
-      // Keep the last detail on a failed poll.
+      // Keep the last detail on a failed poll and warn the admin.
+      setServerError(true);
     }
   };
 
@@ -737,9 +742,7 @@ export default function AdminEmailPage() {
                                 {row.name ?? "—"}
                               </td>
                               <td className="px-3.5 py-2.5 text-slate-500">
-                                {row.department === "OTHER"
-                                  ? "Other"
-                                  : row.department}
+                                {departmentPreviewLabel(row.department)}
                               </td>
                               <td className="px-3.5 py-2.5 text-slate-500">
                                 {row.team ?? "—"}
@@ -800,115 +803,116 @@ export default function AdminEmailPage() {
             <div className="space-y-6">
               <div className="grid gap-6 lg:grid-cols-2">
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-                <p className="mb-4 text-sm text-slate-500">
-                  Sending to{" "}
-                  <span className="font-semibold text-slate-900">
-                    {count} recipient{count === 1 ? "" : "s"}
-                  </span>{" "}
-                  from your step 1 filters.
-                </p>
-
-                <label
-                  htmlFor="email-subject"
-                  className="mb-2 block text-xs font-medium text-slate-500"
-                >
-                  Subject
-                </label>
-                <input
-                  id="email-subject"
-                  className={inputClass}
-                  placeholder="Big news from E-Cell NIT Silchar"
-                  value={subject}
-                  onChange={(e) => {
-                    setSubject(e.target.value);
-                    setTestState("idle");
-                    setTestMessage(null);
-                  }}
-                />
-                <p
-                  className={`mt-1 text-[11px] ${
-                    subject.trim().length > 0 && !subjectValid
-                      ? "text-red-600"
-                      : "text-slate-500"
-                  }`}
-                >
-                  {subject.trim().length}/150 characters (min 3).
-                </p>
-
-                <div className="mt-4 mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-slate-500">
-                    Body
-                  </span>
-                  <span className="text-[11px] text-slate-500">
-                    Merge tags fill in each recipient&apos;s details.
-                  </span>
-                </div>
-                <ComposeEditor value={html} onChange={setHtml} />
-                <p
-                  className={`mt-1 text-[11px] ${
-                    html.length > 0 && !bodyValid
-                      ? "text-red-600"
-                      : "text-slate-500"
-                  }`}
-                >
-                  Body text: {plainTextLength(html)} characters (min 10).
-                </p>
-
-                <div className="mt-5 flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    disabled={!composeValid || testState === "sending"}
-                    onClick={() => void handleSendTest()}
-                    className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm"
-                  >
-                    <Send className="h-4 w-4" />
-                    {testState === "sending"
-                      ? "Sending test..."
-                      : "Send test to me"}
-                  </button>
-                  {testMessage && (
-                    <p
-                      className={`text-xs ${
-                        testState === "sent"
-                          ? "text-emerald-600"
-                          : "text-red-600"
-                      }`}
-                    >
-                      {testMessage}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              {/* Preview */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-                <h2 className="mb-1 text-sm font-semibold text-slate-900">
-                  Preview
-                </h2>
-                <p className="mb-3 text-[11px] text-slate-500">
-                  {sample
-                    ? `Merge tags are filled with ${sample.email} for this preview.`
-                    : "No sample recipient. Tags show placeholder values."}
-                </p>
-                <div className="rounded-xl border border-slate-200 bg-white p-4 text-black">
-                  <p className="mb-3 border-b border-black/10 pb-2 text-base font-semibold">
-                    {subject.trim() || "(No subject)"}
+                  <p className="mb-4 text-sm text-slate-500">
+                    Sending to{" "}
+                    <span className="font-semibold text-slate-900">
+                      {count} recipient{count === 1 ? "" : "s"}
+                    </span>{" "}
+                    from your step 1 filters.
                   </p>
-                  {html.trim() ? (
-                    <div
-                      className="prose max-w-none text-sm"
-                      dangerouslySetInnerHTML={{
-                        __html: sanitizeEmailPreview(fillPreview(html, sample)),
-                      }}
-                    />
-                  ) : (
-                    <p className="text-sm text-black/40">
-                      Email body will show here.
-                    </p>
-                  )}
-                </div>
-              </div>
 
+                  <label
+                    htmlFor="email-subject"
+                    className="mb-2 block text-xs font-medium text-slate-500"
+                  >
+                    Subject
+                  </label>
+                  <input
+                    id="email-subject"
+                    className={inputClass}
+                    placeholder="Big news from E-Cell NIT Silchar"
+                    value={subject}
+                    onChange={(e) => {
+                      setSubject(e.target.value);
+                      setTestState("idle");
+                      setTestMessage(null);
+                    }}
+                  />
+                  <p
+                    className={`mt-1 text-[11px] ${
+                      subject.trim().length > 0 && !subjectValid
+                        ? "text-red-600"
+                        : "text-slate-500"
+                    }`}
+                  >
+                    {subject.trim().length}/150 characters (min 3).
+                  </p>
+
+                  <div className="mt-4 mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-slate-500">
+                      Body
+                    </span>
+                    <span className="text-[11px] text-slate-500">
+                      Merge tags fill in each recipient&apos;s details.
+                    </span>
+                  </div>
+                  <ComposeEditor value={html} onChange={setHtml} />
+                  <p
+                    className={`mt-1 text-[11px] ${
+                      html.length > 0 && !bodyValid
+                        ? "text-red-600"
+                        : "text-slate-500"
+                    }`}
+                  >
+                    Body text: {plainTextLength(html)} characters (min 10).
+                  </p>
+
+                  <div className="mt-5 flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      disabled={!composeValid || testState === "sending"}
+                      onClick={() => void handleSendTest()}
+                      className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm"
+                    >
+                      <Send className="h-4 w-4" />
+                      {testState === "sending"
+                        ? "Sending test..."
+                        : "Send test to me"}
+                    </button>
+                    {testMessage && (
+                      <p
+                        className={`text-xs ${
+                          testState === "sent"
+                            ? "text-emerald-600"
+                            : "text-red-600"
+                        }`}
+                      >
+                        {testMessage}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Preview */}
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                  <h2 className="mb-1 text-sm font-semibold text-slate-900">
+                    Preview
+                  </h2>
+                  <p className="mb-3 text-[11px] text-slate-500">
+                    {sample
+                      ? `Merge tags are filled with ${sample.email} for this preview.`
+                      : "No sample recipient. Tags show placeholder values."}
+                  </p>
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 text-black">
+                    <p className="mb-3 border-b border-black/10 pb-2 text-base font-semibold">
+                      {subject.trim() || "(No subject)"}
+                    </p>
+                    {html.trim() ? (
+                      <div
+                        className="prose max-w-none text-sm"
+                        dangerouslySetInnerHTML={{
+                          __html: sanitizeEmailPreview(
+                            fillPreview(html, sample),
+                          ),
+                        }}
+                      />
+                    ) : (
+                      <p className="text-sm text-black/40">
+                        Email body will show here.
+                      </p>
+                    )}
+                  </div>
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -978,7 +982,7 @@ export default function AdminEmailPage() {
                 </div>
 
                 <div className="mt-5 rounded-lg border border-amber-200 bg-amber-50 p-4">
-                  <p className="text-sm text-amber-200">
+                  <p className="text-sm text-amber-900">
                     This sends a real email to {count} recipient
                     {count === 1 ? "" : "s"}. Type the number of recipients to
                     confirm.
@@ -1010,7 +1014,7 @@ export default function AdminEmailPage() {
                     </button>
                   </div>
                   {sendMessage && (
-                    <p className="mt-2 text-xs text-amber-200">{sendMessage}</p>
+                    <p className="mt-2 text-xs text-amber-900">{sendMessage}</p>
                   )}
                 </div>
 
@@ -1066,6 +1070,13 @@ export default function AdminEmailPage() {
                         )}
                     </div>
                   </div>
+
+                  {serverError && (
+                    <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                      Cannot reach the server. The campaign status may be out of
+                      date. Check that the server is running.
+                    </p>
+                  )}
 
                   {actionMessage && (
                     <p className="mt-3 text-xs text-amber-700">

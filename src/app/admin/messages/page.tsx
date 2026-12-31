@@ -106,15 +106,6 @@ export default function AdminMessagesPage() {
     });
   }, [queries, filter, search]);
 
-  const unreadList = useMemo(
-    () => searchedQueries.filter((q) => !q.read),
-    [searchedQueries],
-  );
-  const readList = useMemo(
-    () => searchedQueries.filter((q) => q.read),
-    [searchedQueries],
-  );
-
   const handleMarkRead = async (id: string) => {
     try {
       await adminApi.patch(`/api/query/${id}/read`);
@@ -206,7 +197,9 @@ export default function AdminMessagesPage() {
             <div className="flex items-center gap-2">
               <p
                 className={`truncate text-sm ${
-                  isUnread ? "font-bold text-slate-900" : "font-medium text-slate-900"
+                  isUnread
+                    ? "font-bold text-slate-900"
+                    : "font-medium text-slate-900"
                 }`}
               >
                 {q.name}
@@ -380,7 +373,7 @@ export default function AdminMessagesPage() {
               </p>
             </div>
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white divide-y divide-slate-200">
+            <div className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white">
               {searchedQueries.map(renderMessageCard)}
             </div>
           )}

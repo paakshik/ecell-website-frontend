@@ -65,7 +65,9 @@ export default function AlumniProfile({ member }: AlumniProfileProps) {
                 <div className="relative mt-2 aspect-[4/5] w-full overflow-hidden rounded-3xl border border-white/10 shadow-2xl sm:aspect-auto sm:h-[320px] sm:w-[260px] md:h-[400px] md:w-[320px] lg:mt-0 xl:h-[420px] xl:w-[340px]">
                   <Image
                     src={
-                      member.image2 ?? member.image ?? "/placeholder-alumni.png"
+                      member.image2 ??
+                      member.image ??
+                      "/profile_picture_holder.webp"
                     }
                     alt={member.name}
                     width={320}

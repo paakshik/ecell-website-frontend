@@ -20,13 +20,20 @@ export default function ClientLayout({
   const [showContent, setShowContent] = useState(isAdminRoute ?? false);
 
   useEffect(() => {
-    if (isEicRoute) {
-      // Simulate a network/asset loading delay specifically for the EIC route
-      const timer = setTimeout(() => {
-        setShowContent(true);
-      }, 2000); // 2 second mock load for animation to play
-      return () => clearTimeout(timer);
+    if (!isEicRoute) return;
+    // Show the EIC page as soon as the page assets finish loading.
+    // A short safety timer prevents the loader from staying on screen.
+    if (document.readyState === "complete") {
+      setShowContent(true);
+      return;
     }
+    const done = () => setShowContent(true);
+    window.addEventListener("load", done, { once: true });
+    const timer = window.setTimeout(done, 1500);
+    return () => {
+      window.removeEventListener("load", done);
+      window.clearTimeout(timer);
+    };
   }, [isEicRoute]);
 
   // Reveal admin content immediately; AdminLoader handles the loading state.

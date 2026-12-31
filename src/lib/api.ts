@@ -6,6 +6,7 @@ import {
   handleForbidden,
   refreshAccessToken,
 } from "./refresh";
+import { notifyNetworkError } from "./notifyNetworkError";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
@@ -72,6 +73,7 @@ api.interceptors.response.use(
     }
 
     handleForbidden(error);
+    notifyNetworkError(error);
     return Promise.reject(error);
   },
 );

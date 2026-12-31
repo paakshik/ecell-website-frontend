@@ -223,7 +223,6 @@ export default function AdminDashboardPage() {
                 />
                 Refresh
               </button>
-
             </div>
           </div>
 
@@ -277,149 +276,149 @@ export default function AdminDashboardPage() {
 
           {data && (
             <>
-                {/* Needs attention */}
-                <div>
-                  <div className="mb-3 flex items-center justify-between">
-                    <h2 className="text-base font-semibold text-slate-900">
-                      Needs attention
-                    </h2>
-                  </div>
-                  <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                    {pendingBlogs.slice(0, 2).map((b) => (
-                      <div
-                        key={b.id}
-                        className="flex items-start justify-between gap-3 p-4 sm:p-5"
-                      >
-                        <div className="min-w-0">
-                          <span className="inline-flex rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-700">
-                            Blog pending
-                          </span>
-                          <p className="mt-2 truncate text-sm font-semibold text-slate-900">
-                            {b.title ?? "Untitled submission"}
-                          </p>
-                          <p className="mt-0.5 truncate text-xs text-slate-500">
-                            {b.writerName
-                              ? `by ${b.writerName}`
-                              : "Awaiting editorial review"}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => router.push("/admin/blogs")}
-                          className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
-                        >
-                          Review
-                        </button>
-                      </div>
-                    ))}
-
-                    {data.queries.unread > 0 && (
-                      <div className="flex items-start justify-between gap-3 p-4 sm:p-5">
-                        <div className="min-w-0">
-                          <span className="inline-flex rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-medium text-blue-700">
-                            Unread query
-                          </span>
-                          <p className="mt-2 text-sm font-semibold text-slate-900">
-                            {data.queries.unread} unread contact{" "}
-                            {data.queries.unread === 1 ? "query" : "queries"}
-                          </p>
-                          <p className="mt-0.5 text-xs text-slate-500">
-                            {data.queries.last7d} received in last 7 days
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => router.push("/admin/messages")}
-                          className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
-                        >
-                          Reply
-                        </button>
-                      </div>
-                    )}
-
-                    {data.recruitment.draft > 0 && (
-                      <div className="flex items-start justify-between gap-3 p-4 sm:p-5">
-                        <div className="min-w-0">
-                          <span className="inline-flex rounded-full border border-purple-200 bg-purple-50 px-2.5 py-0.5 text-[11px] font-medium text-purple-600">
-                            Recruitment
-                          </span>
-                          <p className="mt-2 text-sm font-semibold text-slate-900">
-                            {data.recruitment.draft} draft applications
-                          </p>
-                          <p className="mt-0.5 text-xs text-slate-500">
-                            {data.recruitment.submitted} submitted ·{" "}
-                            {data.recruitment.tech} tech
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => router.push("/admin/recruitment")}
-                          className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
-                        >
-                          View
-                        </button>
-                      </div>
-                    )}
-
-                    {data.emails.failed > 0 && (
-                      <div className="flex items-start justify-between gap-3 p-4 sm:p-5">
-                        <div className="min-w-0">
-                          <span className="inline-flex rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-[11px] font-medium text-red-700">
-                            Emails
-                          </span>
-                          <p className="mt-2 text-sm font-semibold text-slate-900">
-                            {data.emails.failed} failed email deliveries
-                          </p>
-                          <p className="mt-0.5 text-xs text-slate-500">
-                            {data.emails.sent} sent across{" "}
-                            {data.emails.campaigns} campaigns
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => router.push("/admin/email")}
-                          className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
-                        >
-                          Inspect
-                        </button>
-                      </div>
-                    )}
-
-                    {usersWithoutDept > 0 && (
-                      <div className="flex items-start justify-between gap-3 p-4 sm:p-5">
-                        <div className="min-w-0">
-                          <span className="inline-flex rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-700">
-                            Users
-                          </span>
-                          <p className="mt-2 text-sm font-semibold text-slate-900">
-                            {usersWithoutDept} users without department
-                          </p>
-                          <p className="mt-0.5 text-xs text-slate-500">
-                            Assign departments in User Management
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => router.push("/admin/users")}
-                          className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
-                        >
-                          Assign
-                        </button>
-                      </div>
-                    )}
-
-                    {pendingBlogs.length === 0 &&
-                      data.queries.unread === 0 &&
-                      data.recruitment.draft === 0 &&
-                      data.emails.failed === 0 &&
-                      usersWithoutDept === 0 && (
-                        <div className="flex items-center gap-3 p-6 text-sm text-emerald-600">
-                          <CheckCircle2 size={18} />
-                          <span>All clear. Nothing needs attention.</span>
-                        </div>
-                      )}
-                  </div>
+              {/* Needs attention */}
+              <div>
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="text-base font-semibold text-slate-900">
+                    Needs attention
+                  </h2>
                 </div>
+                <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                  {pendingBlogs.slice(0, 2).map((b) => (
+                    <div
+                      key={b.id}
+                      className="flex items-start justify-between gap-3 p-4 sm:p-5"
+                    >
+                      <div className="min-w-0">
+                        <span className="inline-flex rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-700">
+                          Blog pending
+                        </span>
+                        <p className="mt-2 truncate text-sm font-semibold text-slate-900">
+                          {b.title ?? "Untitled submission"}
+                        </p>
+                        <p className="mt-0.5 truncate text-xs text-slate-500">
+                          {b.writerName
+                            ? `by ${b.writerName}`
+                            : "Awaiting editorial review"}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => router.push("/admin/blogs")}
+                        className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                      >
+                        Review
+                      </button>
+                    </div>
+                  ))}
+
+                  {data.queries.unread > 0 && (
+                    <div className="flex items-start justify-between gap-3 p-4 sm:p-5">
+                      <div className="min-w-0">
+                        <span className="inline-flex rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-medium text-blue-700">
+                          Unread query
+                        </span>
+                        <p className="mt-2 text-sm font-semibold text-slate-900">
+                          {data.queries.unread} unread contact{" "}
+                          {data.queries.unread === 1 ? "query" : "queries"}
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          {data.queries.last7d} received in last 7 days
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => router.push("/admin/messages")}
+                        className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                      >
+                        Reply
+                      </button>
+                    </div>
+                  )}
+
+                  {data.recruitment.draft > 0 && (
+                    <div className="flex items-start justify-between gap-3 p-4 sm:p-5">
+                      <div className="min-w-0">
+                        <span className="inline-flex rounded-full border border-purple-200 bg-purple-50 px-2.5 py-0.5 text-[11px] font-medium text-purple-600">
+                          Recruitment
+                        </span>
+                        <p className="mt-2 text-sm font-semibold text-slate-900">
+                          {data.recruitment.draft} draft applications
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          {data.recruitment.submitted} submitted ·{" "}
+                          {data.recruitment.tech} tech
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => router.push("/admin/recruitment")}
+                        className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                      >
+                        View
+                      </button>
+                    </div>
+                  )}
+
+                  {data.emails.failed > 0 && (
+                    <div className="flex items-start justify-between gap-3 p-4 sm:p-5">
+                      <div className="min-w-0">
+                        <span className="inline-flex rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-[11px] font-medium text-red-700">
+                          Emails
+                        </span>
+                        <p className="mt-2 text-sm font-semibold text-slate-900">
+                          {data.emails.failed} failed email deliveries
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          {data.emails.sent} sent across {data.emails.campaigns}{" "}
+                          campaigns
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => router.push("/admin/email")}
+                        className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                      >
+                        Inspect
+                      </button>
+                    </div>
+                  )}
+
+                  {usersWithoutDept > 0 && (
+                    <div className="flex items-start justify-between gap-3 p-4 sm:p-5">
+                      <div className="min-w-0">
+                        <span className="inline-flex rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-700">
+                          Users
+                        </span>
+                        <p className="mt-2 text-sm font-semibold text-slate-900">
+                          {usersWithoutDept} users without department
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          Assign departments in User Management
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => router.push("/admin/users")}
+                        className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                      >
+                        Assign
+                      </button>
+                    </div>
+                  )}
+
+                  {pendingBlogs.length === 0 &&
+                    data.queries.unread === 0 &&
+                    data.recruitment.draft === 0 &&
+                    data.emails.failed === 0 &&
+                    usersWithoutDept === 0 && (
+                      <div className="flex items-center gap-3 p-6 text-sm text-emerald-600">
+                        <CheckCircle2 size={18} />
+                        <span>All clear. Nothing needs attention.</span>
+                      </div>
+                    )}
+                </div>
+              </div>
 
               {/* 4 Primary KPI Cards */}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
